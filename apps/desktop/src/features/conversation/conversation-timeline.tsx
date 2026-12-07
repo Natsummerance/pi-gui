@@ -268,7 +268,7 @@ function TurnNavigator({
     const rect = target.getBoundingClientRect();
     setPreview({
       id,
-      x: Math.max(8, rect.left - 326),
+      x: Math.max(8, Math.min(window.innerWidth - Math.min(320, window.innerWidth * 0.45) - 8, rect.right + 8)),
       y: Math.max(8, Math.min(window.innerHeight - 200, rect.top - 16)),
     });
   };

@@ -961,6 +961,11 @@
   container-type: inline-size;
 }
 
+/* Keep the left turn rail out of the transcript at narrow widths too. */
+.timeline-column:has(.turn-navigator) .pi-reader__viewport {
+  padding-inline-start: max(var(--thread-gutter), 34px);
+}
+
 .pi-reader__find {
   position: relative;
   z-index: 2;

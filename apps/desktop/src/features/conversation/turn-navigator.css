@@ -3,10 +3,10 @@
   position: absolute;
   z-index: 5;
   inset-block: 14% 14%;
-  inset-inline-end: 2px;
+  inset-inline-start: 2px;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: flex-start;
   overflow-y: auto;
   overflow-x: visible;
   max-width: 28px;
