@@ -1,6 +1,6 @@
 /* Pi workspaces share a quiet surface, a tinted activity dock and a separate document pane. */
 .shell {
-  --sidebar-width: 310px;
+  --sidebar-width: clamp(285px, 24vw, 380px);
   --activity-width: 46px;
   --desktop-toolbar-height: 44px;
   --pi-chrome: color-mix(in srgb, var(--main) 62%, var(--sidebar));
@@ -474,7 +474,7 @@
 
 @media (max-width: 1120px) {
   .shell {
-    --sidebar-width: 272px;
+    --sidebar-width: 270px;
   }
   .pi-panel-launch span {
     display: none;

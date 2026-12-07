@@ -8,6 +8,9 @@ import type { Messages } from "./en";
 export const zhCN: Partial<Messages> = {
   "workspace.projects": "项目",
   "workspace.recent": "最近",
+  "workspace.workspaceFiles": "工作区文件",
+  "workspace.openFiles": "已打开的文件",
+  "workspace.quickTools": "快速工具",
   "workspace.searchThreads": "搜索会话",
   "workspace.searchFiles": "查找工作区文件",
   "workspace.launcher": "工作台",

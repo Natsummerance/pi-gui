@@ -1354,6 +1354,9 @@ export default function App() {
             onCloseTool={workbench.closeTool}
             onShowChooser={workbench.showChooser}
             onSearchFiles={() => commands.setPaletteMode("files")}
+            onOpenFile={(path) =>
+              workbench.openFile({ workspaceId: workbench.view.files.workspaceId, path })
+            }
             error={workbench.error || extensionHostActions.fileError}
             loading={!workbench.ready}
             onRetryRestore={workbench.retryRestore}

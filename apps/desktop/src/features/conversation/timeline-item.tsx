@@ -211,6 +211,9 @@ function TimelineMessage({
             {annotated && !body.trim() ? null : <MessageMarkdown annotationRoot text={body} />}
           </div>
         </div>
+        <span className="pi-reader__user-mark" aria-hidden="true">
+          {t("reader.you").slice(0, 1).toLocaleUpperCase(locale)}
+        </span>
         {markers}
       </article>
     );

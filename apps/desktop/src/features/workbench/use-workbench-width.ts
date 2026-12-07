@@ -8,7 +8,7 @@ export function useWorkbenchWidth() {
     max: 1200,
   });
   const style: CSSProperties & { "--workbench-width": string } = {
-    "--workbench-width": `${width ?? 440}px`,
+    "--workbench-width": width === undefined ? "clamp(350px, 27vw, 480px)" : `${width}px`,
   };
   return { style, setWidth };
 }

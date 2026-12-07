@@ -41,12 +41,14 @@ import type {
 import {
   ArchiveIcon,
   CheckIcon,
+  ChatIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   CustomizeSidebarIcon,
   ExtensionIcon,
   FolderIcon,
   PinIcon,
+  PencilIcon,
   PiLogoMark,
   PlusIcon,
   RestoreIcon,
@@ -56,6 +58,7 @@ import {
   ClockIcon,
   WorktreeIcon,
 } from "../../ui/icons";
+import "./sidebar-reference.css";
 import {
   getDesktopShortcutLabel,
   THREAD_SHORTCUT_SLOT_COUNT,
@@ -548,7 +551,12 @@ export function Sidebar(props: SidebarProps) {
           aria-current={activeView === "threads" ? "page" : undefined}
           onClick={() => onSetActiveView("threads")}
         >
-          <PiLogoMark />
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+            <path
+              d="m4.5 10.3 7.5-6 7.5 6v8.2a1 1 0 0 1-1 1h-4.2v-5.7H9.7v5.7H5.5a1 1 0 0 1-1-1z"
+              fill="currentColor"
+            />
+          </svg>
         </button>
         <div className="pi-activity__tools">
           <ActivityButton
@@ -579,7 +587,12 @@ export function Sidebar(props: SidebarProps) {
       </nav>
       <header className="pi-library">
         <div className="pi-library__title">
-          <strong>Pi Workspace</strong>
+          <div className="pi-library__identity">
+            <span className="pi-library__mark">
+              <PiLogoMark />
+            </span>
+            <strong>Pi</strong>
+          </div>
           <div className="pi-library__actions">
             <ThreadGroupingControl
               grouping={threadGrouping}
@@ -609,7 +622,7 @@ export function Sidebar(props: SidebarProps) {
           aria-keyshortcuts={api.platform === "darwin" ? "Meta+N" : "Control+N"}
           onClick={() => onNewThread()}
         >
-          <PlusIcon />
+          <PencilIcon />
           <span>{t("local.copy009")}</span>
           <kbd>{getDesktopShortcutLabel(api.platform, "n")}</kbd>
         </button>
@@ -1827,6 +1840,11 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(
               ) : null}
               {indicatorVariant === "unseen" ? (
                 <span className="session-row__status session-row__status--unseen" />
+              ) : null}
+              {indicatorVariant === "none" ? (
+                <span className="session-row__chat">
+                  <ChatIcon />
+                </span>
               ) : null}
             </span>
             <span className="session-row__body">

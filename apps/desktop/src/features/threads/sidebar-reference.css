@@ -1,0 +1,118 @@
+/* Compact navigation keeps the selected conversation and its actions legible. */
+.sidebar .pi-activity {
+  gap: 10px;
+  padding-inline: 7px;
+  border-right: 1px solid var(--line);
+}
+.sidebar .pi-activity__brand,
+.sidebar .pi-activity__button {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+}
+.sidebar .pi-activity__brand {
+  background: var(--accent-tint-bg);
+  color: var(--accent);
+}
+.sidebar .pi-activity__brand svg {
+  width: 20px;
+  height: 20px;
+}
+.sidebar .pi-library {
+  padding-inline: 12px;
+  padding-bottom: 14px;
+}
+.sidebar .pi-library__title {
+  min-height: 42px;
+  margin-bottom: 8px;
+}
+.pi-library__identity {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.pi-library__mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 33px;
+  height: 33px;
+  color: var(--surface);
+  background: var(--text-strong);
+  border-radius: 9px;
+}
+.pi-library__mark svg {
+  width: 25px;
+  height: 25px;
+}
+.sidebar .pi-library__title strong {
+  font-size: 19px;
+}
+.sidebar .pi-library__new {
+  min-height: 38px;
+  padding-inline: 10px;
+  background: var(--accent-tint-bg);
+  color: var(--text-strong);
+}
+.sidebar .pi-library__new svg {
+  width: 17px;
+  height: 17px;
+}
+.sidebar .pi-library__index {
+  padding-inline: 9px;
+}
+.sidebar .pi-library-section + .pi-library-section {
+  margin-top: 17px;
+  padding-top: 7px;
+  border-top: 1px solid var(--line);
+}
+.sidebar .pi-library-section + .pi-library-section .pi-library-section__action {
+  top: 9px;
+}
+.sidebar .pi-library-section__summary {
+  font-size: 12px;
+  min-height: 32px;
+}
+.sidebar .session-row {
+  min-height: 38px;
+  padding-inline: 7px;
+  border-radius: 8px;
+}
+.sidebar .session-row__select {
+  padding-left: 24px;
+}
+.sidebar .session-row__leading {
+  width: 18px;
+  height: 18px;
+}
+.sidebar .session-row__chat {
+  display: grid;
+  place-items: center;
+  color: var(--muted-strong);
+}
+.sidebar .session-row__chat svg {
+  width: 15px;
+  height: 15px;
+}
+.sidebar .session-row__title {
+  font-size: 13px;
+}
+.sidebar .session-row__context {
+  font-size: 10px;
+}
+.sidebar .workspace-row {
+  min-height: 36px;
+  border-radius: 8px;
+}
+.sidebar .session-row--active {
+  background: var(--accent-tint-bg);
+}
+.sidebar .session-row--active::before {
+  content: none;
+}
+.sidebar .pi-activity__button:focus-visible,
+.sidebar .pi-activity__brand:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

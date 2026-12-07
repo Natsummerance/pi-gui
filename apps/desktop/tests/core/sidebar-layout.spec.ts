@@ -50,11 +50,13 @@ test("the sidebar can be dragged wider, remembers its width and resets on double
   const sidebarWidth = async (window: Page) =>
     Math.round((await window.locator("aside.sidebar").boundingBox())!.width);
 
+  let originalDefaultWidth = 0;
   let harness = await launchDesktop(userDataDir, { initialWorkspaces: [workspace] });
   try {
     const window = await harness.firstWindow();
     await waitForWorkspaceByPath(window, workspace);
     const defaultWidth = await sidebarWidth(window);
+    originalDefaultWidth = defaultWidth;
 
     const handle = window.getByRole("separator", { name: "Sidebar width" });
     const start = (await handle.boundingBox())!;
@@ -116,12 +118,7 @@ test("the sidebar can be dragged wider, remembers its width and resets on double
     await expect.poll(() => sidebarWidth(window)).toBe(220);
 
     await window.getByRole("separator", { name: "Sidebar width" }).dblclick();
-    const defaultWidth = await window.evaluate(() =>
-      Number.parseFloat(
-        getComputedStyle(document.querySelector(".shell")!).getPropertyValue("--sidebar-width"),
-      ),
-    );
-    await expect.poll(() => sidebarWidth(window)).toBe(defaultWidth);
+    await expect.poll(() => sidebarWidth(window)).toBe(originalDefaultWidth);
   } finally {
     await harness.close();
   }

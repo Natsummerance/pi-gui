@@ -24,12 +24,15 @@ export type WorkbenchAction =
   | { readonly type: "set-changes"; readonly changes: TaskWorkbenchTemplate["changes"] }
   | { readonly type: "open-file"; readonly file: WorkspaceFileReference };
 
-/** A task without a saved layout keeps the side workspace closed until the user opens it. */
-export function initialWorkbenchView(workspaceId: string): TaskWorkbenchTemplate {
+/** A saved task layout always takes precedence over this first-open layout. */
+export function initialWorkbenchView(
+  workspaceId: string,
+  wideWindow = false,
+): TaskWorkbenchTemplate {
   return {
-    visibility: "hidden",
+    visibility: wideWindow ? "visible" : "hidden",
     tools: [{ kind: "changes" }],
-    selection: { kind: "tool", toolId: "changes" },
+    selection: wideWindow ? { kind: "chooser" } : { kind: "tool", toolId: "changes" },
     files: { workspaceId, tabs: EMPTY_FILE_TABS },
     changes: { workspaceId, selectedPath: null, scope: { kind: "uncommitted" } },
   };

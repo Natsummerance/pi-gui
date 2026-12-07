@@ -264,3 +264,30 @@
     animation: none;
   }
 }
+
+/* A single drafting surface keeps typing and model controls together. */
+.composer-dock .composer__editor {
+  min-height: 92px;
+  padding: 10px 14px 8px;
+  border-radius: 17px;
+  box-shadow: 0 4px 18px color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.composer-dock .composer__writing {
+  padding: 0 2px 3px;
+}
+.composer-dock .composer__writing textarea {
+  min-height: 41px;
+}
+.composer-dock .composer__bar .composer__footer-row {
+  min-height: 34px;
+}
+.composer-dock .composer__config .composer__attach {
+  width: 34px;
+  height: 34px;
+}
+.composer-dock .composer__actions .composer__dispatch {
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  min-height: 34px;
+}

@@ -77,7 +77,7 @@ test("packaged desktop shows measured turn usage and restored conversation", asy
   try {
     const page = await first.firstWindow();
     await first.electronApp.evaluate(({ BrowserWindow }) => {
-      BrowserWindow.getAllWindows()[0]?.setSize(1192, 816);
+      BrowserWindow.getAllWindows()[0]?.setSize(1584, 992);
     });
     await waitForWorkspaceByPath(page, workspace);
     await createNamedThread(page, "工作区交付清单");
@@ -119,7 +119,9 @@ test("packaged desktop shows measured turn usage and restored conversation", asy
     await page.evaluate(() => window.piApp.setThemeMode("light"));
     await expect(page.locator("html")).not.toHaveClass(/dark/);
     await page.screenshot({ path: testInfo.outputPath("desktop-chat.png") });
-    await page.getByTestId("toggle-side-panel").click();
+    if (!(await page.getByTestId("workbench").isVisible())) {
+      await page.getByTestId("toggle-side-panel").click();
+    }
     const launcher = page.getByTestId("workbench-chooser");
     if (!(await launcher.isVisible())) await page.getByTestId("workbench-add-tab").click();
     await expect(launcher).toBeVisible();

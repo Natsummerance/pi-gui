@@ -14,6 +14,16 @@ import {
   restoreWorkbenchView,
 } from "../../src/features/workbench/workbench-state";
 
+test("new wide workspaces show the launcher while saved choices are preserved", () => {
+  const wide = initialWorkbenchView("checkout", true);
+  const narrow = initialWorkbenchView("checkout", false);
+  expect(wide.visibility).toBe("visible");
+  expect(wide.selection).toEqual({ kind: "chooser" });
+  expect(narrow.visibility).toBe("hidden");
+  const saved = { ...wide, visibility: "hidden" as const };
+  expect(restoreWorkbenchView(wide, saved, []).view).toBe(saved);
+});
+
 test("tasks without a saved layout keep the workbench hidden with Changes ready", () => {
   const existing = initialWorkbenchView("checkout");
   expect(existing).toMatchObject({

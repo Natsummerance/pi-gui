@@ -7,7 +7,15 @@ import {
 } from "../../../contracts/ipc";
 import { toolRefId, type TaskWorkbenchTemplate, type ToolRef } from "../../../contracts/workbench";
 import type { DesktopExtensionViewInfo } from "../../../contracts/extension-views";
-import { CloseIcon, ExtensionIcon, PlusIcon, SearchIcon, SidePanelIcon } from "../../ui/icons";
+import {
+  CloseIcon,
+  ExtensionIcon,
+  FileIcon,
+  FolderIcon,
+  PlusIcon,
+  SearchIcon,
+  SidePanelIcon,
+} from "../../ui/icons";
 import { BUILTIN_TOOL_ENTRIES, BUILTIN_TOOLS } from "./builtin-tools";
 import { WorkbenchResizeHandle } from "./workbench-resize-handle";
 import { activeWorkbenchTool } from "./workbench-state";
@@ -24,6 +32,7 @@ interface WorkbenchProps {
   readonly onCloseTool: (toolId: string) => void;
   readonly onShowChooser: () => void;
   readonly onSearchFiles: () => void;
+  readonly onOpenFile: (path: string) => void;
   readonly children?: ReactNode;
   readonly error?: string;
   readonly loading?: boolean;
@@ -55,6 +64,7 @@ export function Workbench({
   onCloseTool,
   onShowChooser,
   onSearchFiles,
+  onOpenFile,
   children,
   error,
   loading = false,
@@ -145,10 +155,8 @@ export function Workbench({
       <WorkbenchResizeHandle onResize={onResize} />
       <div className="workbench__tabbar">
         {view.selection.kind === "chooser" ? (
-          <div className="workbench__start-label">
-            <span className="workbench__mark" aria-hidden="true">
-              π
-            </span>
+          <div className="workbench__start-label" aria-current="page">
+            <PlusIcon />
             {t("workspace.launcher")}
           </div>
         ) : null}
@@ -278,6 +286,18 @@ export function Workbench({
           </p>
         ) : view.selection.kind === "chooser" ? (
           <div className="workbench__chooser" data-testid="workbench-chooser">
+            <section className="workbench__welcome" aria-label={t("workspace.launcher")}>
+              <div className="workbench__welcome-icon" aria-hidden="true">
+                <FolderIcon />
+              </div>
+              <div>
+                <strong>{t("workspace.launcher")}</strong>
+                <span>{t("workspace.workspaceFiles")}</span>
+              </div>
+              <button type="button" onClick={() => onOpenTool({ kind: "files" })}>
+                {t("workspace.tool.files")} <span aria-hidden="true">→</span>
+              </button>
+            </section>
             <button
               aria-keyshortcuts={`${modifier}+P`}
               className="workbench__search"
@@ -288,7 +308,7 @@ export function Workbench({
               <span>{searchLabel}</span>
               <kbd aria-hidden="true">{searchShortcut}</kbd>
             </button>
-            <h2>{t("workspace.openTool")}</h2>
+            <h2>{t("workspace.quickTools")}</h2>
             <div className="workbench__quick-tools">
               {BUILTIN_TOOL_ENTRIES.map(({ kind, label, Icon, shortcutKey }) => (
                 <button
@@ -315,7 +335,33 @@ export function Workbench({
                 </button>
               ))}
             </div>
-            <h3 className="workbench__extension-heading">{t("local.copy233")}</h3>
+            {view.files.tabs.tabs.length > 0 ? (
+              <section className="workbench__files" aria-labelledby={`${panelId}-files`}>
+                <h2 id={`${panelId}-files`}>{t("workspace.openFiles")}</h2>
+                <div className="workbench__file-list">
+                  {view.files.tabs.tabs.map((path) => (
+                    <button
+                      className="workbench__file"
+                      type="button"
+                      key={path}
+                      title={path}
+                      onClick={() => onOpenFile(path)}
+                    >
+                      <span className="workbench__file-icon" aria-hidden="true">
+                        <FileIcon />
+                      </span>
+                      <span className="workbench__file-label">{path}</span>
+                      <span className="workbench__file-arrow" aria-hidden="true">
+                        ›
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            ) : null}
+            {extensionViews.length > 0 || extensionViewsLoading || extensionViewsError ? (
+              <h3 className="workbench__extension-heading">{t("local.copy233")}</h3>
+            ) : null}
             {extensionViewsLoading ? <p role="status">{t("local.copy234")}</p> : null}
             {extensionViewsError ? (
               <div role="status">
@@ -356,9 +402,6 @@ export function Workbench({
                 </span>
               </button>
             ))}
-            {!extensionViewsLoading && !extensionViewsError && extensionViews.length === 0 ? (
-              <p>{t("local.copy236")}</p>
-            ) : null}
           </div>
         ) : activeTool?.kind === "extension" && activeExtension?.state !== "ready" ? (
           <div className="workbench__unavailable" role="status">

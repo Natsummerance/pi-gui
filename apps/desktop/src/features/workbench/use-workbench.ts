@@ -57,7 +57,7 @@ export function useWorkbench({ api, target }: UseWorkbenchOptions) {
     const key = targetKey(ref);
     const existing = entries.current.get(key);
     if (existing) return existing;
-    const initialView = initialWorkbenchView(ref.workspaceId);
+    const initialView = initialWorkbenchView(ref.workspaceId, window.innerWidth >= 1100);
     const entry: WorkbenchEntry = {
       view: initialView,
       initialView,

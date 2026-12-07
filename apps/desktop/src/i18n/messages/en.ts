@@ -9,6 +9,9 @@ import type { PluralCategory, PluralVariantKey } from "../plural";
 export const en = {
   "workspace.projects": "Projects",
   "workspace.recent": "Recent",
+  "workspace.workspaceFiles": "Workspace files",
+  "workspace.openFiles": "Open files",
+  "workspace.quickTools": "Quick tools",
   "workspace.searchThreads": "Find a thread",
   "workspace.searchFiles": "Find a workspace file",
   "workspace.launcher": "Workspace tools",
