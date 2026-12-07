@@ -78,15 +78,24 @@ export function sameRowContent(a: DisplayTimelineItem, b: DisplayTimelineItem): 
     case "activity":
       return b.kind === a.kind && a.label === b.label && a.detail === b.detail;
     case "tool-group":
-      return b.kind === a.kind && a.count === b.count && a.running === b.running && a.failed === b.failed;
+      return (
+        b.kind === a.kind && a.count === b.count && a.running === b.running && a.failed === b.failed
+      );
     case "compaction-notice":
       return b.kind === a.kind && a.state === b.state;
     case "custom":
       return b.kind === a.kind && a.customType === b.customType && a.text === b.text;
     case "card":
       return b.kind === a.kind && sameCard(a.card, b.card);
-    // A captured turn's marker and file list never change once drawn.
     case "turn-marker":
+      return (
+        b.kind === a.kind &&
+        a.durationMs === b.durationMs &&
+        a.tokens === b.tokens &&
+        a.hasProcess === b.hasProcess &&
+        a.expanded === b.expanded &&
+        a.forcedOpen === b.forcedOpen
+      );
     case "turn-changes":
       return true;
     // The elapsed time ticks but never changes the line's height.

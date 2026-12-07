@@ -135,10 +135,7 @@ test("packaged desktop shows measured turn usage and restored conversation", asy
     await page.getByRole("button", { name: "打开交付说明" }).click();
     await expect(page.getByTestId("file-workbench-tab")).toContainText("workspace-notes.md");
     await expect(page.getByTestId("file-workbench-preview")).toContainText("可从文件工作台打开");
-    await expect(page.getByRole("tab", { name: "Files", exact: true })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    await expect(page.getByTestId("workbench-tab-files")).toHaveAttribute("aria-selected", "true");
   } finally {
     await first.close();
   }
@@ -151,5 +148,38 @@ test("packaged desktop shows measured turn usage and restored conversation", asy
     await expect(page.getByTestId("timeline-turn-marker")).toContainText("946");
   } finally {
     await second.close();
+  }
+});
+
+test("performance panel samples only while open and supports both interface languages", async () => {
+  const userDataDir = await makeUserDataDir();
+  const workspace = await makeWorkspace("performance-preview");
+  const harness = await launchPackagedDesktop(userDataDir, {
+    initialWorkspaces: [workspace],
+    scrubProviderEnv: true,
+    testMode: "background",
+  });
+  try {
+    const page = await harness.firstWindow();
+    await waitForWorkspaceByPath(page, workspace);
+    const button = page.getByRole("button", { name: "Performance", exact: true });
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+    await button.click();
+    const panel = page.getByRole("region", { name: "Performance", exact: true });
+    await expect(panel).toContainText("CPU utilization");
+    await expect(panel).toContainText("GPU utilization");
+    await expect(panel).toContainText("KV cache / session TPS");
+    await expect(panel).toContainText("GiB");
+    await page.evaluate((key) => {
+      localStorage.setItem(key, "zh-CN");
+      window.dispatchEvent(new StorageEvent("storage", { key, newValue: "zh-CN" }));
+    }, LOCALE_STORAGE_KEY);
+    await expect(page.getByRole("region", { name: "性能", exact: true })).toContainText(
+      "GPU 使用率",
+    );
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("region", { name: "性能", exact: true })).toHaveCount(0);
+  } finally {
+    await harness.close();
   }
 });

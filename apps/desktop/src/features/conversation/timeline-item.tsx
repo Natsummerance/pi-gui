@@ -40,7 +40,6 @@ import {
   DiffIcon,
   FileIcon,
   ForkIcon,
-  PiLogoMark,
   SparkIcon,
   TerminalIcon,
 } from "../../ui/icons";
@@ -51,6 +50,7 @@ export function TimelineItem({
   expandedToolCallIds,
   onToggleToolCall,
   onToggleToolGroup,
+  onToggleTurn,
   onNavigateHeading,
   onViewFileInDiff,
   sourceMessageIndex,
@@ -67,6 +67,7 @@ export function TimelineItem({
   readonly expandedToolCallIds?: ReadonlySet<string>;
   readonly onToggleToolCall?: (callId: string) => void;
   readonly onToggleToolGroup?: (id: string, expanded: boolean) => void;
+  readonly onToggleTurn?: (id: string, expanded: boolean) => void;
   readonly onNavigateHeading?: (element: HTMLElement) => void;
   readonly onViewFileInDiff?: (path: string) => void;
   readonly sourceMessageIndex?: number;
@@ -81,7 +82,7 @@ export function TimelineItem({
 }) {
   switch (item.kind) {
     case "turn-marker":
-      return <TimelineTurnMarkerItem item={item} />;
+      return <TimelineTurnMarkerItem item={item} onToggle={onToggleTurn} />;
     case "working":
       return <TimelineWorkingItem item={item} />;
     case "tool-group":
@@ -200,7 +201,10 @@ function TimelineMessage({
               <span data-testid="sent-by-scheduled-task">{t("local.copy069")}</span>
             ) : null}
             {crossProject ? (
-              <span data-testid="message-project-origin">{t("local.copy070")}{crossProject.project}</span>
+              <span data-testid="message-project-origin">
+                {t("local.copy070")}
+                {crossProject.project}
+              </span>
             ) : null}
             {!scheduledOrigin && !crossProject ? <span>{t("reader.you")}</span> : null}
             {clock}
@@ -223,8 +227,12 @@ function TimelineMessage({
     return (
       <article className="timeline-item timeline-item--summary-card pi-reader__checkpoint">
         <header className="pi-reader__message-head">
-          <span className="pi-reader__checkpoint-glyph" aria-hidden="true"><SparkIcon /></span>
-          {t(item.role === "branchSummary" ? "activity.branchSummary" : "activity.compactionSummary")}
+          <span className="pi-reader__checkpoint-glyph" aria-hidden="true">
+            <SparkIcon />
+          </span>
+          {t(
+            item.role === "branchSummary" ? "activity.branchSummary" : "activity.compactionSummary",
+          )}
           {clock}
         </header>
         <MessageMarkdown text={item.text} />
@@ -237,44 +245,49 @@ function TimelineMessage({
   const forkable = sourceMessageIndex !== undefined;
   return (
     <article className="timeline-item timeline-item--assistant pi-reader__reply" ref={articleRef}>
-      <span className="pi-reader__reply-mark" aria-hidden="true"><PiLogoMark /></span>
       <div className="pi-reader__reply-content">
-        <header className="pi-reader__message-head"><span className="pi-reader__author">Pi</span>{clock}</header>
         <MessageMarkdown
-        annotationRoot
-        onNavigateHeading={onNavigateHeading}
-        onOpenWorkspaceFileLine={onOpenWorkspaceFileLine}
-        text={item.text}
-        workspacePath={workspacePath}
-      />
-      {forkable || item.text ? (
-        <footer className="timeline-item__actions pi-reader__reply-actions">
-          {item.text ? <CopyReplyButton text={item.text} /> : null}
-          {forkable ? (
-            <button
-              type="button"
-              className="timeline-item__action"
-              title={
-                onForkFromMessage ? t("local.copy071") : "Fork is available when the run finishes"
-              }
-              aria-label={t("local.copy071")}
-              data-testid="fork-from-message"
-              disabled={!onForkFromMessage}
-              onClick={() => onForkFromMessage?.(sourceMessageIndex, item.text)}
-            >
-              <ForkIcon />
-              <span className="timeline-item__action-label">{t("local.copy072")}</span>
-            </button>
-          ) : null}
-        </footer>
-      ) : null}
+          annotationRoot
+          onNavigateHeading={onNavigateHeading}
+          onOpenWorkspaceFileLine={onOpenWorkspaceFileLine}
+          text={item.text}
+          workspacePath={workspacePath}
+        />
+        {forkable || item.text ? (
+          <footer className="timeline-item__actions pi-reader__reply-actions">
+            {item.text ? <CopyReplyButton text={item.text} /> : null}
+            {forkable ? (
+              <button
+                type="button"
+                className="timeline-item__action"
+                title={
+                  onForkFromMessage ? t("local.copy071") : "Fork is available when the run finishes"
+                }
+                aria-label={t("local.copy071")}
+                data-testid="fork-from-message"
+                disabled={!onForkFromMessage}
+                onClick={() => onForkFromMessage?.(sourceMessageIndex, item.text)}
+              >
+                <ForkIcon />
+                <span className="timeline-item__action-label">{t("local.copy072")}</span>
+              </button>
+            ) : null}
+            {clock}
+          </footer>
+        ) : clock ? (
+          <footer className="timeline-item__actions pi-reader__reply-actions">{clock}</footer>
+        ) : null}
       </div>
       {markers}
     </article>
   );
 }
 
-function MessageAttachments({ attachments }: { readonly attachments: SessionTranscriptMessage["attachments"] }) {
+function MessageAttachments({
+  attachments,
+}: {
+  readonly attachments: SessionTranscriptMessage["attachments"];
+}) {
   const { t } = useTranslation();
   if (!attachments?.length) return null;
   return (
@@ -288,8 +301,14 @@ function MessageAttachments({ attachments }: { readonly attachments: SessionTran
             src={`data:${attachment.mimeType};base64,${attachment.data}`}
           />
         ) : (
-          <div className="timeline-item__attachment timeline-item__attachment--file" key={index} title={attachment.fsPath}>
-            <span className="timeline-item__attachment-icon" aria-hidden="true"><FileIcon /></span>
+          <div
+            className="timeline-item__attachment timeline-item__attachment--file"
+            key={index}
+            title={attachment.fsPath}
+          >
+            <span className="timeline-item__attachment-icon" aria-hidden="true">
+              <FileIcon />
+            </span>
             <span className="timeline-item__attachment-name">{attachment.name}</span>
           </div>
         ),
@@ -307,7 +326,11 @@ function CopyReplyButton({ text }: { readonly text: string }) {
     return () => window.clearTimeout(timer);
   }, [status]);
   const label = t(
-    status === "copied" ? "activity.replyCopied" : status === "failed" ? "activity.replyCopyFailed" : "activity.copyReply",
+    status === "copied"
+      ? "activity.replyCopied"
+      : status === "failed"
+        ? "activity.replyCopyFailed"
+        : "activity.copyReply",
   );
   return (
     <button
@@ -325,7 +348,9 @@ function CopyReplyButton({ text }: { readonly text: string }) {
       }}
     >
       {status === "copied" ? <CheckIcon /> : <CopyIcon />}
-      <span aria-live="polite" className="sr-only">{status === "idle" ? "" : label}</span>
+      <span aria-live="polite" className="sr-only">
+        {status === "idle" ? "" : label}
+      </span>
     </button>
   );
 }
@@ -357,20 +382,28 @@ function TimelineToolGroupItem({
       data-testid="timeline-tool-group"
       onClick={() => onToggle?.(item.id, !item.expanded)}
     >
-      <span className="timeline-tool-group__glyph" aria-hidden="true"><TerminalIcon /></span>
+      <span className="timeline-tool-group__glyph" aria-hidden="true">
+        <TerminalIcon />
+      </span>
       <span className="pi-reader__worklog-copy">
         <strong>{t("reader.worklog")}</strong>
         <span className="pi-reader__worklog-badges">
           <span>{t("activity.toolGroup", { count: item.count })}</span>
           {item.running > 0 ? (
-            <span className="timeline-tool-group__active">{t("activity.toolGroupRunning", { count: item.running })}</span>
+            <span className="timeline-tool-group__active">
+              {t("activity.toolGroupRunning", { count: item.running })}
+            </span>
           ) : null}
           {item.failed > 0 ? (
-            <span className="timeline-tool-group__failed">{t("activity.toolGroupFailed", { count: item.failed })}</span>
+            <span className="timeline-tool-group__failed">
+              {t("activity.toolGroupFailed", { count: item.failed })}
+            </span>
           ) : null}
         </span>
       </span>
-      <span className="timeline-tool-group__chevron" aria-hidden="true"><ChevronRightIcon /></span>
+      <span className="timeline-tool-group__chevron" aria-hidden="true">
+        <ChevronRightIcon />
+      </span>
     </button>
   );
 }
@@ -384,8 +417,14 @@ function TimelineCompactionItem({ item }: { readonly item: TimelineCompactionNot
     cancelled: "activity.compactionCancelled",
   } as const;
   return (
-    <div className={`timeline-compaction timeline-compaction--${item.state}`} role="status" data-testid="compaction-status">
-      <span className="timeline-compaction__glyph" aria-hidden="true"><SparkIcon /></span>
+    <div
+      className={`timeline-compaction timeline-compaction--${item.state}`}
+      role="status"
+      data-testid="compaction-status"
+    >
+      <span className="timeline-compaction__glyph" aria-hidden="true">
+        <SparkIcon />
+      </span>
       {t(labels[item.state])}
     </div>
   );
@@ -623,9 +662,16 @@ function statusLabel(
   return t("activity.failed");
 }
 
-function TimelineTurnMarkerItem({ item }: { readonly item: TimelineTurnMarker }) {
+function TimelineTurnMarkerItem({
+  item,
+  onToggle,
+}: {
+  readonly item: TimelineTurnMarker;
+  readonly onToggle?: (id: string, expanded: boolean) => void;
+}) {
   const { t, locale } = useTranslation();
-  const duration = item.durationMs === undefined ? undefined : formatWorkedDuration(item.durationMs);
+  const duration =
+    item.durationMs === undefined ? undefined : formatWorkedDuration(item.durationMs);
   const localizedDuration =
     locale === "zh-CN"
       ? duration?.replace(/h/g, "小时").replace(/m/g, "分").replace(/s/g, "秒")
@@ -635,19 +681,53 @@ function TimelineTurnMarkerItem({ item }: { readonly item: TimelineTurnMarker })
   return (
     <div className="timeline-turn-marker" data-testid="timeline-turn-marker">
       <div className="timeline-turn-marker__stats">
-        {localizedDuration ? (
+        {item.hasProcess ? (
+          <button
+            className="timeline-turn-marker__label timeline-turn-marker__toggle"
+            type="button"
+            aria-expanded={item.expanded}
+            disabled={item.forcedOpen}
+            onClick={() => onToggle?.(item.id, !item.expanded)}
+          >
+            {localizedDuration
+              ? t("activity.worked", { duration: localizedDuration })
+              : t("reader.worklog")}
+            <ChevronRightIcon />
+          </button>
+        ) : localizedDuration ? (
           <span className="timeline-turn-marker__label">
             {t("activity.worked", { duration: localizedDuration })}
           </span>
         ) : null}
         {tokens ? (
           <details className="timeline-turn-marker__usage">
-            <summary>{t("activity.turnTokens", { total: number.format(tokens.input + tokens.output + tokens.cacheRead + tokens.cacheWrite) })}</summary>
+            <summary>
+              {t("activity.turnTokens", {
+                total: number.format(
+                  tokens.input + tokens.output + tokens.cacheRead + tokens.cacheWrite,
+                ),
+              })}
+            </summary>
             <dl>
-              <dt>{t("activity.turnInput")}</dt><dd>{number.format(tokens.input)}</dd>
-              <dt>{t("activity.turnOutput")}</dt><dd>{number.format(tokens.output)}</dd>
-              <dt>{t("activity.turnCacheRead")}</dt><dd>{number.format(tokens.cacheRead)}</dd>
-              <dt>{t("activity.turnCacheWrite")}</dt><dd>{number.format(tokens.cacheWrite)}</dd>
+              <dt>{t("activity.turnInput")}</dt>
+              <dd>{number.format(tokens.input)}</dd>
+              <dt>{t("activity.turnOutput")}</dt>
+              <dd>{number.format(tokens.output)}</dd>
+              <dt>{t("activity.turnCacheRead")}</dt>
+              <dd>{number.format(tokens.cacheRead)}</dd>
+              <dt>{t("activity.turnCacheWrite")}</dt>
+              <dd>{number.format(tokens.cacheWrite)}</dd>
+              {item.durationMs && item.durationMs > 0 ? (
+                <>
+                  <dt>{t("activity.turnRate")}</dt>
+                  <dd>
+                    {number.format(
+                      Math.round(((tokens.output * 1000) / item.durationMs) * 10) / 10,
+                    )}{" "}
+                    tok/s
+                  </dd>
+                </>
+              ) : null}
             </dl>
           </details>
         ) : null}

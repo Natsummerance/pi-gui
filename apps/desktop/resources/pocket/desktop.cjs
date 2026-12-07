@@ -8,6 +8,35 @@ const { createHash } = require("node:crypto");
 function problem(status, message) {
   return Object.assign(new Error(message), { status });
 }
+
+function collectTurnUsage(transcript, running) {
+  const perPrompt = new Map();
+  for (let start = 0; start < transcript.length; start++) {
+    const prompt = transcript[start];
+    if (prompt.kind !== "message" || prompt.role !== "user") continue;
+    let end = start + 1;
+    while (end < transcript.length && !(transcript[end].kind === "message" && transcript[end].role === "user")) end++;
+    if (end === transcript.length && running) continue;
+    let tokens;
+    let endMs;
+    for (const row of transcript.slice(start + 1, end)) {
+      if (row.kind === "custom" || row.kind === "card" ||
+          (row.kind === "message" && ["compactionSummary", "branchSummary"].includes(row.role))) continue;
+      if (row.kind === "model-usage" && row.tokens &&
+          ["input", "output", "cacheRead", "cacheWrite"].every((key) => Number.isFinite(row.tokens[key]) && row.tokens[key] >= 0)) {
+        if (!tokens) tokens = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
+        for (const key of Object.keys(tokens)) tokens[key] += row.tokens[key];
+      }
+      const timestamp = Date.parse(row.createdAt) + (row.kind === "model-usage" ? (row.durationMs ?? 0) : 0);
+      if (Number.isFinite(timestamp)) endMs = endMs === undefined ? timestamp : Math.max(endMs, timestamp);
+    }
+    const startMs = Date.parse(prompt.createdAt);
+    const durationMs = Number.isFinite(startMs) && endMs !== undefined && endMs > startMs ? endMs - startMs : undefined;
+    if (tokens || durationMs !== undefined) perPrompt.set(prompt.id, { tokens, durationMs });
+  }
+  return perPrompt;
+}
+
 const unavailable = () => problem(409, "会话或问题已变化，请刷新。");
 function start(
   { store, listWorkspaceFiles, readWorkspaceFile },
@@ -52,6 +81,7 @@ function start(
       });
       if (!tr || tr.workspaceId !== workspace.id || tr.sessionId !== session.id)
         throw unavailable();
+      const usage = collectTurnUsage(tr.transcript, session.status === "running");
       const rows = tr.transcript.filter((row) => row.kind !== "model-usage" && row.kind !== "pin"),
         end = Number.isSafeInteger(q.before)
           ? Math.max(0, Math.min(q.before, rows.length))
@@ -80,6 +110,8 @@ function start(
             text: r.text || r.label || r.title || "",
             detail: typeof r.detail === "string" ? r.detail : "",
             status: r.status,
+            createdAt: r.createdAt,
+            turnUsage: usage.get(r.id),
           })),
       };
     }

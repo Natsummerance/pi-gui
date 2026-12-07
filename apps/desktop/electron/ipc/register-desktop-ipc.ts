@@ -27,6 +27,7 @@ import { WorkbenchRequests, type WorkbenchOwner } from "./workbench-requests";
 import type { DesktopExtensionViewOwner } from "../extensions/extension-view-owner";
 import { registerExtensionViewRequests } from "./extension-view-requests";
 import { registerReviewRequests, type ReviewRequestsOwner } from "./review-requests";
+import { readLiveMetrics } from "../platform/live-metrics";
 import { mainFrameHandler } from "./main-frame-ipc";
 import { assertComposerAttachmentPixels } from "./composer-attachment-pixels";
 import {
@@ -292,6 +293,10 @@ export function registerDesktopIpc({
     }
   };
 
+  ipcMain.handle(desktopIpc.getLiveMetrics, (event) => {
+    windows.windowForSender(event.sender);
+    return readLiveMetrics();
+  });
   ipcMain.handle(desktopIpc.ping, (event) => {
     windows.windowForSender(event.sender);
     return capabilities.ping();

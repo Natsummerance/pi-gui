@@ -127,7 +127,11 @@ export function ConversationTimeline({
   }, [transcript]);
   return (
     <ExtensionToolLabelsContext.Provider value={extensionToolLabels}>
-      <section className="timeline-surface pi-reader" ref={surfaceRef} aria-label={t("reader.conversation")}>
+      <section
+        className="timeline-surface pi-reader"
+        ref={surfaceRef}
+        aria-label={t("reader.conversation")}
+      >
         <div className="timeline-column pi-reader__column">
           {threadSearch.isOpen ? (
             <header className="pi-reader__find">
@@ -182,6 +186,7 @@ export function ConversationTimeline({
                     expandedToolCallIds={expandedToolCallIds}
                     onToggleToolCall={toggleToolCall}
                     onToggleToolGroup={viewport.toggleToolGroup}
+                    onToggleTurn={viewport.toggleTurn}
                     onNavigateHeading={viewport.navigateToElement}
                     onViewFileInDiff={onViewFileInDiff}
                     onOpenTurnChange={onOpenTurnChange}
@@ -216,9 +221,20 @@ export function ConversationTimeline({
   );
 }
 
-function ReaderJump({ children, onClick }: { readonly children: ReactNode; readonly onClick: () => void }) {
+function ReaderJump({
+  children,
+  onClick,
+}: {
+  readonly children: ReactNode;
+  readonly onClick: () => void;
+}) {
   return (
-    <button className="timeline-jump pi-reader__return" data-testid="timeline-jump" type="button" onClick={onClick}>
+    <button
+      className="timeline-jump pi-reader__return"
+      data-testid="timeline-jump"
+      type="button"
+      onClick={onClick}
+    >
       <span aria-hidden="true">↓</span>
       <span>{children}</span>
     </button>
@@ -303,6 +319,7 @@ interface MeasuredTimelineItemProps {
   readonly expandedToolCallIds: ReadonlySet<string>;
   readonly onToggleToolCall: (callId: string) => void;
   readonly onToggleToolGroup: (id: string, expanded: boolean) => void;
+  readonly onToggleTurn: (id: string, expanded: boolean) => void;
   readonly onNavigateHeading: (element: HTMLElement) => void;
   readonly onViewFileInDiff?: (path: string) => void;
   readonly onOpenTurnChange?: OpenTurnChange;
@@ -326,6 +343,7 @@ function MeasuredTimelineItemBase({
   expandedToolCallIds,
   onToggleToolCall,
   onToggleToolGroup,
+  onToggleTurn,
   onNavigateHeading,
   onViewFileInDiff,
   onOpenTurnChange,
@@ -377,6 +395,7 @@ function MeasuredTimelineItemBase({
           expandedToolCallIds={expandedToolCallIds}
           onToggleToolCall={onToggleToolCall}
           onToggleToolGroup={onToggleToolGroup}
+          onToggleTurn={onToggleTurn}
           onNavigateHeading={onNavigateHeading}
           onViewFileInDiff={onViewFileInDiff}
           onOpenTurnChange={onOpenTurnChange}
@@ -438,6 +457,9 @@ function isSameDisplayItem(a: DisplayTimelineItem, b: DisplayTimelineItem): bool
   }
   if (a.kind === "turn-marker" && b.kind === "turn-marker") {
     return (
+      a.hasProcess === b.hasProcess &&
+      a.expanded === b.expanded &&
+      a.forcedOpen === b.forcedOpen &&
       a.durationMs === b.durationMs &&
       a.tokens?.input === b.tokens?.input &&
       a.tokens?.output === b.tokens?.output &&
@@ -446,8 +468,13 @@ function isSameDisplayItem(a: DisplayTimelineItem, b: DisplayTimelineItem): bool
     );
   }
   if (a.kind === "tool-group" && b.kind === "tool-group") {
-    return a.count === b.count && a.running === b.running && a.failed === b.failed &&
-      a.expanded === b.expanded && a.forcedOpen === b.forcedOpen;
+    return (
+      a.count === b.count &&
+      a.running === b.running &&
+      a.failed === b.failed &&
+      a.expanded === b.expanded &&
+      a.forcedOpen === b.forcedOpen
+    );
   }
   if (a.kind === "compaction-notice" && b.kind === "compaction-notice") {
     return a.state === b.state;
@@ -484,6 +511,7 @@ function areMeasuredTimelineItemPropsEqual(
     prev.expandedToolCallIds === next.expandedToolCallIds &&
     prev.onToggleToolCall === next.onToggleToolCall &&
     prev.onToggleToolGroup === next.onToggleToolGroup &&
+    prev.onToggleTurn === next.onToggleTurn &&
     prev.onNavigateHeading === next.onNavigateHeading &&
     prev.onViewFileInDiff === next.onViewFileInDiff &&
     prev.onOpenTurnChange === next.onOpenTurnChange &&

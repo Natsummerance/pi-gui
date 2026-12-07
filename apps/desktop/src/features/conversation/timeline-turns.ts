@@ -59,10 +59,6 @@ export function buildDisplayTimelineItems(
     }
 
     const startMs = Date.parse(prompt.createdAt);
-    if (Number.isNaN(startMs)) {
-      continue;
-    }
-
     let endMs: number | null = null;
     let finalReplyIndex: number | null = null;
     let tokens: SessionTokenCounts | undefined;
@@ -103,8 +99,13 @@ export function buildDisplayTimelineItems(
       }
     }
 
-    const duration = endMs == null ? undefined : endMs - startMs;
-    if (!tokens && (duration === undefined || duration < MIN_WORKED_DURATION_MS)) continue;
+    const duration = endMs == null || Number.isNaN(startMs) ? undefined : endMs - startMs;
+    const hasProcess =
+      finalReplyIndex !== null &&
+      finalReplyIndex > start + 1 &&
+      transcript.slice(start + 1, finalReplyIndex).some((item) => item.kind !== "model-usage");
+    if (!hasProcess && !tokens && (duration === undefined || duration < MIN_WORKED_DURATION_MS))
+      continue;
 
     markersBefore.set(finalReplyIndex ?? end, {
       kind: "turn-marker",

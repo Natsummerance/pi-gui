@@ -123,6 +123,10 @@ contextBridge.exposeInMainWorld("piApp", {
   drawsWindowControls: process.argv.includes(drawWindowControlsArgument),
   versions: process.versions,
   ping: () => ipcRenderer.invoke(desktopIpc.ping) as Promise<string>,
+  getLiveMetrics: () =>
+    ipcRenderer.invoke(desktopIpc.getLiveMetrics) as Promise<
+      import("../contracts/live-metrics").LiveMetrics
+    >,
   getState: () => ipcRenderer.invoke(desktopIpc.stateRequest) as Promise<DesktopAppState>,
   getTaskWorkbenchTemplate: (target: SessionRef) =>
     ipcRenderer.invoke(

@@ -7,8 +7,11 @@ import {
   type MutableRefObject,
 } from "react";
 import { flushSync } from "react-dom";
-import type { DisplayTimelineItem, TimelineCompactionNotice } from "../../../../contracts/timeline-types";
-import { foldToolGroups } from "../timeline-tool-groups";
+import type {
+  DisplayTimelineItem,
+  TimelineCompactionNotice,
+} from "../../../../contracts/timeline-types";
+import { foldToolGroups, foldTurnProcesses } from "../timeline-tool-groups";
 import {
   anchorAt,
   compensateAnchorShift,
@@ -78,10 +81,19 @@ export function useTimelineViewport({
   const [pane, setPane] = useState<HTMLDivElement | null>(null);
   const [searchMode, setSearchMode] = useState(false);
   const [showJumpToLatest, setShowJumpToLatest] = useState(false);
-  const [toolGroups, setToolGroups] = useState({ sessionKey, expansion: new Map<string, boolean>() });
+  const [turns, setTurns] = useState({ sessionKey, expansion: new Map<string, boolean>() });
+  const [toolGroups, setToolGroups] = useState({
+    sessionKey,
+    expansion: new Map<string, boolean>(),
+  });
   const rows = useMemo(() => {
     const expansion = toolGroups.sessionKey === sessionKey ? toolGroups.expansion : new Map();
-    const grouped = foldToolGroups(sourceRows, expansion, searchMode);
+    const turnExpansion = turns.sessionKey === sessionKey ? turns.expansion : new Map();
+    const grouped = foldToolGroups(
+      foldTurnProcesses(sourceRows, turnExpansion, searchMode),
+      expansion,
+      searchMode,
+    );
     if (!compactionState) return grouped;
     const notice: TimelineCompactionNotice = {
       kind: "compaction-notice",
@@ -92,7 +104,7 @@ export function useTimelineViewport({
       return [...grouped.slice(0, -1), notice];
     }
     return [...grouped, notice];
-  }, [sourceRows, compactionState, searchMode, toolGroups, sessionKey]);
+  }, [sourceRows, compactionState, searchMode, toolGroups, turns, sessionKey]);
   const destination = (state: ScrollState): TimelinePosition =>
     state.kind === "restoring" ? state.destination : state;
 
@@ -303,7 +315,8 @@ export function useTimelineViewport({
     markLayout(pane, measured && !current.frame ? "settled" : "settling");
     if (current.key) saved.current.set(current.key, destination(current.state));
     // The Working line is always last while a run goes; new activity is the content above it.
-    const contentCount = sourceRows.at(-1)?.kind === "working" ? sourceRows.length - 1 : sourceRows.length;
+    const contentCount =
+      sourceRows.at(-1)?.kind === "working" ? sourceRows.length - 1 : sourceRows.length;
     const last = sourceRows[contentCount - 1];
     const marker = `${contentCount}:${last?.id ?? ""}:${last?.kind === "message" ? last.text.length : last?.kind === "tool" ? last.status : ""}:${compactionState ?? ""}`;
     if (destination(current.state).kind === "following") current.newActivity = false;
@@ -461,6 +474,22 @@ export function useTimelineViewport({
     },
     [paneRef, sessionKey],
   );
+  const toggleTurn = useCallback(
+    (id: string, expanded: boolean) => {
+      const current = model.current;
+      const pane = paneRef.current;
+      if (pane && current.state.kind === "following") {
+        const anchor = anchorAt(current.layout, pane.scrollTop);
+        if (anchor) current.state = { kind: "reading", anchor };
+      }
+      setTurns((state) => {
+        const expansion = new Map(state.sessionKey === sessionKey ? state.expansion : undefined);
+        expansion.set(id, expanded);
+        return { sessionKey, expansion };
+      });
+    },
+    [paneRef, sessionKey],
+  );
   return {
     totalHeight,
     visibleRows: placements,
@@ -473,6 +502,7 @@ export function useTimelineViewport({
     navigateToElement,
     setSearchMode,
     toggleToolGroup,
+    toggleTurn,
   };
 }
 export type TimelineViewport = ReturnType<typeof useTimelineViewport>;

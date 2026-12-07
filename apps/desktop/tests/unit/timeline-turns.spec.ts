@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { TimelineTranscriptItem, TimelineToolCall } from "../../contracts/timeline-types";
+import { foldTurnProcesses } from "../../src/features/conversation/timeline-tool-groups";
 import { buildDisplayTimelineItems } from "../../src/features/conversation/timeline-turns";
 
 const base = Date.parse("2026-09-24T12:00:00.000Z");
@@ -182,4 +183,33 @@ test("a prompt groups actual usage across tool-only and final model calls", () =
     durationMs: 7500,
     tokens: { input: 70, output: 10, cacheRead: 140, cacheWrite: 2 },
   });
+});
+
+test("folds a completed turn as one disclosure and preserves the final answer", () => {
+  const transcript = [
+    message("u", "user", 0),
+    message("a1", "assistant", 2),
+    tool("t1", 5),
+    message("a2", "assistant", 12),
+  ];
+  const rows = buildDisplayTimelineItems(transcript);
+  const closed = foldTurnProcesses(rows, new Map(), false);
+  expect(closed.map((row) => row.id)).toEqual(["u", "turn-marker:u", "a2"]);
+  expect(closed[1]).toMatchObject({ hasProcess: true, expanded: false, durationMs: 12000 });
+  const open = foldTurnProcesses(rows, new Map([["turn-marker:u", true]]), false);
+  expect(open.map((row) => row.id)).toEqual(["u", "turn-marker:u", "a1", "t1", "a2"]);
+  expect(foldTurnProcesses(rows, new Map(), true).map((row) => row.id)).toEqual(
+    open.map((row) => row.id),
+  );
+});
+
+test("keeps a running turn visible until a final response exists", () => {
+  const rows = buildDisplayTimelineItems([message("u", "user", 0), tool("t1", 1)], {
+    lastTurnRunning: true,
+  });
+  expect(foldTurnProcesses(rows, new Map(), false).map((row) => row.id)).toEqual([
+    "u",
+    "t1",
+    "working-indicator",
+  ]);
 });

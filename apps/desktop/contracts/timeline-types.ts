@@ -74,6 +74,9 @@ export interface TimelineTurnMarker {
   readonly id: string;
   readonly durationMs?: number;
   readonly tokens?: SessionTokenCounts;
+  readonly hasProcess?: boolean;
+  readonly expanded?: boolean;
+  readonly forcedOpen?: boolean;
 }
 
 /** A derived, view-only card listing the files one captured turn changed, placed after that turn. */

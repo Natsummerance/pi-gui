@@ -182,7 +182,7 @@ export function Workbench({
                   aria-keyshortcuts={
                     slot ? `${platform === "darwin" ? "Control" : "Alt"}+${slot}` : undefined
                   }
-                  aria-label={label}
+                  aria-label={displayLabel}
                   aria-selected={selected}
                   className={`workbench__tab${selected ? " workbench__tab--active" : ""}`}
                   data-tab-shortcut={tabHintsVisible && slot ? String(slot) : undefined}
@@ -310,10 +310,10 @@ export function Workbench({
             </button>
             <h2>{t("workspace.quickTools")}</h2>
             <div className="workbench__quick-tools">
-              {BUILTIN_TOOL_ENTRIES.map(({ kind, label, Icon, shortcutKey }) => (
+              {BUILTIN_TOOL_ENTRIES.map(({ kind, Icon, shortcutKey }) => (
                 <button
                   aria-keyshortcuts={shortcutKey ? `${modifier}+${shortcutKey}` : undefined}
-                  aria-label={label}
+                  aria-label={t(`workspace.tool.${kind}`)}
                   className="workbench__choice"
                   data-workbench-tool={kind}
                   key={kind}

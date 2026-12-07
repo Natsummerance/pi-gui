@@ -116,6 +116,7 @@ export const desktopIpc = {
   runExtensionAction: "pi-gui:run-extension-action",
   extensionViewMessage: "pi-gui:extension-view-message",
   extensionViewCatalogChanged: "pi-gui:extension-view-catalog-changed",
+  getLiveMetrics: "pi-gui:get-live-metrics",
   stateRequest: "pi-gui:state-request",
   stateChanged: "pi-gui:state-changed",
   getTaskWorkbenchTemplate: "pi-gui:get-task-workbench-template",
@@ -727,6 +728,7 @@ export interface PiDesktopApi {
   drawsWindowControls: boolean;
   versions: NodeJS.ProcessVersions;
   ping(): Promise<string>;
+  getLiveMetrics?(): Promise<import("./live-metrics").LiveMetrics>;
   getState(): Promise<DesktopAppState>;
   getTaskWorkbenchTemplate(target: SessionRef): Promise<TaskWorkbenchTemplate | null>;
   saveTaskWorkbenchTemplate(input: SaveTaskWorkbenchTemplateInput): Promise<void>;

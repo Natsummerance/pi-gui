@@ -15,6 +15,8 @@ const answering = new Set();
 const answered = new Set();
 const rowData = new Map();
 const rowElements = new Map();
+const turnGroups = new Map();
+let renderedStructure = "";
 let authenticated = false;
 let signedOut = false;
 let offline = false;
@@ -32,6 +34,97 @@ let alertTimer;
 let dialogKey = "";
 let sending = false;
 let loadingOlder = false;
+
+let locale = localStorage.getItem("pi-pocket:locale") || (navigator.language.toLowerCase().startsWith("zh") ? "zh-CN" : "en");
+const translations = {
+  "Mac 已连接": "Mac connected",
+  "Pi Pocket 会自动重试，也可以手动重新连接。": "Pi Pocket will retry automatically. You can also reconnect manually.",
+  "Pi 正在工作": "Pi is working",
+  "Pi 返回了无效响应。": "Pi returned an invalid response.",
+  "会话设置": "Session settings",
+  "你": "You",
+  "发一条消息开始会话。": "Send a message to start.",
+  "发送": "Send",
+  "发送中…": "Sending…",
+  "发送回执已过期，请查看会话记录确认。": "The send receipt expired. Check the conversation.",
+  "取消": "Cancel",
+  "失败": "Failed",
+  "完成": "Completed",
+  "工作区与会话": "Workspaces and chats",
+  "工作区文件": "Workspace files",
+  "工具与进度": "Tools and activity",
+  "应用档位": "Apply level",
+  "应用模型": "Apply model",
+  "思考": "Thinking",
+  "思考档位": "Thinking level",
+  "批准": "Approve",
+  "拒绝": "Reject",
+  "按文件路径搜索": "Search file paths",
+  "排队发送": "Queue",
+  "提交": "Submit",
+  "搜索工作区或会话": "Search workspaces and chats",
+  "摘要": "Summary",
+  "新建会话": "New chat",
+  "模型": "Model",
+  "正在加载会话…": "Loading chats…",
+  "正在加载文件列表…": "Loading files…",
+  "正在读取文件…": "Reading file…",
+  "正在连接": "Connecting",
+  "没有匹配的会话。": "No matching chats.",
+  "没有匹配的文件。": "No matching files.",
+  "消息发送失败。": "Message could not be sent.",
+  "等待 Mac 上的 Pi": "Waiting for Pi on Mac",
+  "等待登录": "Sign in",
+  "网络连接中断，请稍后重试。": "Connection lost. Try again.",
+  "请先在 Mac 上打开一个工作区。": "Open a workspace on your Mac first.",
+  "请缩小搜索范围以查看其余文件。": "Narrow your search to see more files.",
+  "返回文件列表": "Back to files",
+  "进行中": "Running",
+  "连接暂不可用。": "Connection unavailable.",
+  "连接暂时中断": "Connection interrupted",
+  "连接超时，请稍后重试。": "Connection timed out. Try again.",
+  "退出登录": "Sign out",
+  "选择一个会话，继续在 Mac 上的工作。": "Choose a chat to continue.",
+  "选择会话": "Choose a chat",
+  "，正在自动重连。": ". Reconnecting automatically.",
+  "正在连接到 Pi": "Connecting to Pi",
+  "正在检查 Mac 上的工作台。": "Checking the workspace on your Mac.",
+  "重新连接": "Reconnect",
+  "连接 Mac 上的 Pi": "Connect to Pi on your Mac",
+  "访问密码": "Password",
+  "连接": "Connect",
+  "会话": "Chats",
+  "文件": "Files",
+  "设置": "Settings",
+  "重连": "Reconnect",
+  "查看更早的消息": "Earlier messages",
+  "↓ 回到最新": "↓ Latest",
+  "消息": "Message",
+  "给 Pi 发消息…": "Message Pi…",
+  "停止": "Stop",
+  "立即引导": "Steer now",
+  "关闭": "Close",
+  "工作台": "Workspace",
+  "会话记录": "Conversation",
+  "等待回应": "Awaiting response",
+  "过程": "Activity"
+};
+function tr(text) { return locale === "en" ? (translations[text] || text) : text; }
+function applyLanguage() {
+  document.documentElement.lang = locale;
+  document.querySelectorAll("[data-i18n]").forEach((element) => { element.textContent = tr(element.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((element) => { element.placeholder = tr(element.dataset.i18nPlaceholder); });
+  document.querySelectorAll("[data-i18n-aria]").forEach((element) => { element.setAttribute("aria-label", tr(element.dataset.i18nAria)); });
+  $("language").textContent = locale === "en" ? "中文" : "EN";
+  rowElements.forEach((row) => { row.signature = ""; });
+  renderedStructure = "";
+  if (thread) renderThread(thread);
+}
+$("language").onclick = () => {
+  locale = locale === "en" ? "zh-CN" : "en";
+  localStorage.setItem("pi-pocket:locale", locale);
+  applyLanguage();
+};
 
 function status(state, label) {
   $("status").dataset.state = state;
@@ -74,13 +167,13 @@ async function api(url, data, timeout = 10000) {
     catch { result = null; }
     if (!response.ok) {
       if (response.status === 401 && url !== "/login" && requestRevision === revision) logoutView();
-      throw Object.assign(new Error(result?.error || "连接暂不可用。"), { status: response.status });
+      throw Object.assign(new Error(result?.error || tr("连接暂不可用。")), { status: response.status });
     }
-    if (result === null || typeof result !== "object") throw new Error("Pi 返回了无效响应。");
+    if (result === null || typeof result !== "object") throw new Error(tr("Pi 返回了无效响应。"));
     return result;
   } catch (error) {
-    if (controller.signal.aborted) throw new Error("连接超时，请稍后重试。");
-    if (error instanceof TypeError) throw new Error("网络连接中断，请稍后重试。");
+    if (controller.signal.aborted) throw new Error(tr("连接超时，请稍后重试。"));
+    if (error instanceof TypeError) throw new Error(tr("网络连接中断，请稍后重试。"));
     throw error;
   } finally {
     clearTimeout(timer);
@@ -131,7 +224,7 @@ function logoutView() {
   $("landing").hidden = false;
   $("boot").hidden = true;
   $("login").hidden = false;
-  status("login", "等待登录");
+  status("login", tr("等待登录"));
 }
 
 function selectionKey() {
@@ -159,14 +252,16 @@ function clearThread() {
   dialogKey = "";
   rowData.clear();
   rowElements.clear();
+  turnGroups.clear();
+  renderedStructure = "";
   $("rows").replaceChildren();
   $("questions").replaceChildren();
   $("older").hidden = $("latest").hidden = true;
   $("message").value = "";
   $("workspaceName").textContent = "";
-  $("title").textContent = "选择会话";
+  $("title").textContent = tr("选择会话");
   $("empty").hidden = false;
-  $("empty").textContent = selected.sessionId ? "正在加载会话…" : "选择一个会话，继续在 Mac 上的工作。";
+  $("empty").textContent = selected.sessionId ? tr("正在加载会话…") : tr("选择一个会话，继续在 Mac 上的工作。");
   updateControls();
 }
 
@@ -195,11 +290,11 @@ $("sheet").addEventListener("close", () => {
 });
 
 async function choose() {
-  const body = openSheet("工作区与会话");
+  const body = openSheet(tr("工作区与会话"));
   const ticket = sheetRevision;
   try {
     if (!catalog || Date.now() - catalogTime > 2500) {
-      body.append(node("p", "正在加载会话…", "muted"));
+      body.append(node("p", tr("正在加载会话…"), "muted"));
       const updated = await rpc("catalog");
       if (!sameSheet(ticket)) return;
       catalog = updated;
@@ -207,12 +302,12 @@ async function choose() {
     }
     body.replaceChildren();
     if (!catalog.workspaces.length) {
-      body.append(node("p", "请先在 Mac 上打开一个工作区。", "muted"));
+      body.append(node("p", tr("请先在 Mac 上打开一个工作区。"), "muted"));
       return;
     }
     const search = node("input");
     search.type = "search";
-    search.placeholder = "搜索工作区或会话";
+    search.placeholder = tr("搜索工作区或会话");
     search.setAttribute("aria-label", search.placeholder);
     const list = node("div");
     const render = () => {
@@ -227,7 +322,7 @@ async function choose() {
         const group = node("details", undefined, "workspace-group");
         group.open = Boolean(query) || workspace.id === selected.workspaceId || catalog.workspaces.length === 1;
         group.append(node("summary", workspace.name));
-        group.append(button("新建会话", async () => {
+        group.append(button(tr("新建会话"), async () => {
           const created = await act("new", { workspaceId: workspace.id });
           if (sameSheet(ticket)) pick(created.workspaceId, created.sessionId);
         }));
@@ -241,7 +336,7 @@ async function choose() {
         }
         list.append(group);
       }
-      if (!list.childElementCount) list.append(node("p", "没有匹配的会话。", "muted"));
+      if (!list.childElementCount) list.append(node("p", tr("没有匹配的会话。"), "muted"));
     };
     search.addEventListener("input", render);
     body.append(search, list);
@@ -256,7 +351,7 @@ const roles = { user: "你", assistant: "Pi", thinking: "思考", activity: "工
 const rowState = { running: "进行中", success: "完成", error: "失败" };
 
 function renderRow(existing, entry) {
-  const role = roles[entry.role] || entry.role || "Pi";
+  const role = tr(roles[entry.role] || entry.role || "Pi");
   const fold = entry.kind === "tool" || ["thinking", "activity"].includes(entry.role);
   const shape = fold ? "fold" : "message";
   if (!existing || existing.shape !== shape) {
@@ -267,16 +362,24 @@ function renderRow(existing, entry) {
     const container = fold ? node("details") : article;
     container.append(heading, text, detail);
     if (fold) article.append(container);
-    existing = { article, heading, text, detail, container, shape };
+    const footer = node("time", undefined, "message-time");
+    if (!fold) article.append(footer);
+    existing = { article, heading, text, detail, container, shape, footer };
   }
   existing.article.classList.toggle("user", entry.role === "user");
   existing.container.dataset.status = entry.status || "";
-  const heading = fold && rowState[entry.status] ? `${role} · ${rowState[entry.status]}` : role;
+  const heading = fold && rowState[entry.status] ? `${role} · ${tr(rowState[entry.status])}` : role;
   if (existing.heading.textContent !== heading) existing.heading.textContent = heading;
   if (existing.text.textContent !== entry.text) existing.text.textContent = entry.text;
   if (existing.detail.textContent !== entry.detail) existing.detail.textContent = entry.detail;
   existing.text.hidden = !entry.text;
   existing.detail.hidden = !entry.detail;
+  if (existing.footer) {
+    const stamp = Date.parse(entry.createdAt || "");
+    existing.footer.textContent = Number.isFinite(stamp)
+      ? new Date(stamp).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })
+      : "";
+  }
   return existing;
 }
 
@@ -313,22 +416,83 @@ function mergeRows(next, older = false) {
   const container = $("rows");
   const activeIds = new Set();
   const ordered = [...rowData.entries()].sort(([left], [right]) => left - right);
-  ordered.forEach(([, entry], index) => {
+  const display = [];
+  let turn = [];
+  function flushTurn() {
+    if (!turn.length) return;
+    const prompt = turn[0].role === "user" ? turn.shift() : null;
+    if (prompt) display.push({ type: "row", entry: prompt });
+    const last = turn[turn.length - 1];
+    const hasFinal = last && last.role === "assistant" && last.kind === "message";
+    const final = hasFinal ? turn.pop() : null;
+    if (turn.length || prompt?.turnUsage?.tokens || prompt?.turnUsage?.durationMs) {
+      const start = Date.parse(prompt?.createdAt || "");
+      const end = Date.parse(final?.createdAt || "");
+      const duration = prompt?.turnUsage?.durationMs ?? (Number.isFinite(start) && Number.isFinite(end) && end > start ? end - start : null);
+      display.push({ type: "activity", entries: turn, duration, tokens: prompt?.turnUsage?.tokens, key: prompt?.id ?? turn[0].id });
+    }
+    if (final) display.push({ type: "row", entry: final });
+    turn = [];
+  }
+  for (const [, entry] of ordered) {
+    if (entry.role === "user") flushTurn();
+    turn.push(entry);
+  }
+  flushTurn();
+  for (const [, entry] of ordered) {
     activeIds.add(entry.id);
     const existing = rowElements.get(entry.id);
-    const signature = JSON.stringify(entry);
+    const signature = JSON.stringify(entry) + locale;
     if (!existing || existing.signature !== signature) {
       const updated = renderRow(existing, entry);
       updated.signature = signature;
       rowElements.set(entry.id, updated);
     }
-    const article = rowElements.get(entry.id).article;
-    const current = container.children[index];
-    if (article !== current) container.insertBefore(article, current || null);
-  });
-  while (container.childElementCount > ordered.length) container.lastElementChild.remove();
+  }
+  // Do not move unchanged DOM on polling: the user may be selecting text or reading a tool.
+  const structure = JSON.stringify(display.map((part) =>
+    part.type === "row" ? ["row", part.entry.id] : ["activity", part.key, part.duration, part.tokens, ...part.entries.map((entry) => entry.id)]));
+  if (renderedStructure !== structure) {
+    const fragment = document.createDocumentFragment();
+    for (const part of display) {
+      if (part.type === "row") {
+        fragment.append(rowElements.get(part.entry.id).article);
+        continue;
+      }
+      const key = part.key;
+      let group = turnGroups.get(key);
+      if (!group) {
+        const element = node("details", undefined, "turn-activity");
+        const summary = node("summary");
+        const content = node("div", undefined, "turn-activity-content");
+        element.append(summary, content);
+        group = { element, summary, content };
+        turnGroups.set(key, group);
+      }
+      const seconds = part.duration === null ? null : Math.floor(part.duration / 1000);
+      group.summary.textContent = seconds === null
+        ? tr("过程")
+        : locale === "en" ? `Worked for ${seconds}s` : `耗时 ${seconds} 秒`;
+      const entries = part.entries.map((entry) => rowElements.get(entry.id).article);
+      if (part.tokens) {
+        const stats = node("p", undefined, "turn-token-stats");
+        const values = part.tokens;
+        stats.textContent = locale === "en"
+          ? `Input ${values.input} · Output ${values.output} · Cache read ${values.cacheRead} · Cache write ${values.cacheWrite}`
+          : `输入 ${values.input} · 输出 ${values.output} · 缓存读取 ${values.cacheRead} · 缓存写入 ${values.cacheWrite}`;
+        entries.unshift(stats);
+        const total = values.input + values.output + values.cacheRead + values.cacheWrite;
+        group.summary.textContent += ` · ${total.toLocaleString(locale)} Token`;
+      }
+      group.content.replaceChildren(...entries);
+      fragment.append(group.element);
+    }
+    container.replaceChildren(fragment);
+    renderedStructure = structure;
+  }
   for (const id of rowElements.keys()) if (!activeIds.has(id)) rowElements.delete(id);
-  $("empty").textContent = "发一条消息开始会话。";
+  for (const [key] of turnGroups) if (!activeIds.has(key)) turnGroups.delete(key);
+  $("empty").textContent = tr("发一条消息开始会话。");
   $("empty").hidden = ordered.length > 0;
   $("older").hidden = (ordered[0]?.[0] ?? next.from) <= 0;
   if (older) feed.scrollTop += feed.scrollHeight - oldHeight;
@@ -392,8 +556,8 @@ function showQuestions(dialogs) {
       for (const option of dialog.options) actions.append(button(option, () => submit({ value: option })));
     } else if (dialog.kind === "confirm") {
       actions.append(
-        button("批准", () => submit({ confirm: true }), "primary"),
-        button("拒绝", () => submit({ confirm: false })),
+        button(tr("批准"), () => submit({ confirm: true }), "primary"),
+        button(tr("拒绝"), () => submit({ confirm: false })),
       );
     } else {
       const input = node("textarea");
@@ -402,9 +566,9 @@ function showQuestions(dialogs) {
       input.placeholder = dialog.placeholder || "";
       input.setAttribute("aria-label", dialog.title);
       question.append(input);
-      actions.append(button("提交", () => submit({ value: input.value }), "primary"));
+      actions.append(button(tr("提交"), () => submit({ value: input.value }), "primary"));
     }
-    actions.append(button("取消", () => submit({ cancel: true }), "plain"));
+    actions.append(button(tr("取消"), () => submit({ cancel: true }), "plain"));
     question.append(actions);
     return question;
   }));
@@ -421,7 +585,7 @@ function updateControls() {
   const available = Boolean(thread && !offline);
   $("message").disabled = !selected.sessionId;
   $("send").disabled = !available || sending || !$("message").value.trim();
-  $("send").textContent = sending ? "发送中…" : running ? "排队发送" : "发送";
+  $("send").textContent = sending ? tr("发送中…") : running ? tr("排队发送") : tr("发送");
   $("abort").hidden = $("steerLabel").hidden = !running;
   $("abort").disabled = !available;
   $("files").disabled = !available;
@@ -440,7 +604,7 @@ function renderThread(next) {
     catalog?.workspaces.find((workspace) => workspace.id === selected.workspaceId)?.name || "";
   status(
     next.status === "running" ? "running" : "ready",
-    next.status === "running" ? "Pi 正在工作" : "Mac 已连接",
+    next.status === "running" ? tr("Pi 正在工作") : tr("Mac 已连接"),
   );
   mergeRows(next);
   showQuestions(next.dialogs);
@@ -455,11 +619,11 @@ async function collectReceipts(generation) {
     if (receipt.status === "pending") continue;
     outgoing.delete(id);
     if (receipt.status === "unknown") {
-      warn("发送回执已过期，请查看会话记录确认。");
+      warn(tr("发送回执已过期，请查看会话记录确认。"));
     } else if (receipt.status === "failed") {
       if (!drafts.get(owner.key)) drafts.set(owner.key, owner.text);
       if (owner.key === selectionKey() && !$("message").value) $("message").value = owner.text;
-      warn(receipt.error || "消息发送失败。");
+      warn(receipt.error || tr("消息发送失败。"));
     }
   }
 }
@@ -475,7 +639,7 @@ async function poll() {
       catalog = next;
       catalogTime = Date.now();
       showApp();
-      status("ready", "Mac 已连接");
+      status("ready", tr("Mac 已连接"));
       if (!manualPick && catalog.selectedWorkspaceId && catalog.selectedSessionId) {
         pick(catalog.selectedWorkspaceId, catalog.selectedSessionId);
       }
@@ -491,14 +655,14 @@ async function poll() {
   } catch (error) {
     if (generation !== revision || error.status === 401) return;
     offline = true;
-    const description = error.status === 503 ? "等待 Mac 上的 Pi" : "连接暂时中断";
+    const description = error.status === 503 ? tr("等待 Mac 上的 Pi") : tr("连接暂时中断");
     status("offline", description);
     if (authenticated) {
-      $("connectionDetail").textContent = description + "，正在自动重连。";
+      $("connectionDetail").textContent = description + tr("，正在自动重连。");
       $("connection").hidden = false;
     } else {
       $("bootTitle").textContent = description;
-      $("bootDetail").textContent = "Pi Pocket 会自动重试，也可以手动重新连接。";
+      $("bootDetail").textContent = tr("Pi Pocket 会自动重试，也可以手动重新连接。");
       $("retry").hidden = false;
     }
     if (error.status === 409 && selected.sessionId) {
@@ -543,7 +707,7 @@ $("auth").onsubmit = async (event) => {
     revision++;
     authRevision++;
     showApp();
-    status("loading", "正在连接");
+    status("loading", tr("正在连接"));
     await refresh();
   } catch (error) { warn(error.message); }
   finally { $("loginButton").disabled = false; }
@@ -581,22 +745,22 @@ $("abort").onclick = async () => {
 };
 
 async function showFiles() {
-  const body = openSheet("工作区文件");
+  const body = openSheet(tr("工作区文件"));
   const ticket = sheetRevision;
-  body.append(node("p", "正在加载文件列表…", "muted"));
+  body.append(node("p", tr("正在加载文件列表…"), "muted"));
   try {
     const files = await rpc("files");
     if (!sameSheet(ticket)) return;
     const search = node("input");
     search.type = "search";
-    search.placeholder = "按文件路径搜索";
+    search.placeholder = tr("按文件路径搜索");
     search.setAttribute("aria-label", search.placeholder);
     const list = node("div");
     function render() {
       const matching = files.filter((name) => name.toLocaleLowerCase().includes(search.value.toLocaleLowerCase()));
       list.replaceChildren(...matching.slice(0, 150).map((name) => button(name, () => showFile(name), "row plain")));
-      if (!matching.length) list.append(node("p", "没有匹配的文件。", "muted"));
-      if (matching.length > 150) list.append(node("p", "请缩小搜索范围以查看其余文件。", "muted"));
+      if (!matching.length) list.append(node("p", tr("没有匹配的文件。"), "muted"));
+      if (matching.length > 150) list.append(node("p", tr("请缩小搜索范围以查看其余文件。"), "muted"));
     }
     search.addEventListener("input", render);
     body.replaceChildren(search, list);
@@ -609,12 +773,12 @@ async function showFiles() {
 async function showFile(name) {
   const body = openSheet(name);
   const ticket = sheetRevision;
-  body.append(button("返回文件列表", showFiles), node("p", "正在读取文件…", "muted"));
+  body.append(button(tr("返回文件列表"), showFiles), node("p", tr("正在读取文件…"), "muted"));
   try {
     const file = await rpc("file", { file: name });
     if (!sameSheet(ticket)) return;
-    const preview = file.binary ? `二进制文件 · ${file.sizeBytes} 字节` : file.content || "";
-    body.replaceChildren(button("返回文件列表", showFiles), node("pre", preview + (file.truncated ? "\n（预览已截断）" : "")));
+    const preview = file.binary ? (locale === "en" ? `Binary file · ${file.sizeBytes} bytes` : `二进制文件 · ${file.sizeBytes} 字节`) : file.content || "";
+    body.replaceChildren(button(tr("返回文件列表"), showFiles), node("pre", preview + (file.truncated ? (locale === "en" ? "\n(Preview truncated)" : "\n（预览已截断）") : "")));
   } catch (error) {
     if (sameSheet(ticket)) body.append(node("p", error.message, "muted"));
   }
@@ -622,11 +786,11 @@ async function showFile(name) {
 $("files").onclick = () => void showFiles();
 
 $("settings").onclick = () => {
-  const body = openSheet("会话设置");
+  const body = openSheet(tr("会话设置"));
   const ticket = sheetRevision;
   if (thread) {
     const model = node("select");
-    model.setAttribute("aria-label", "模型");
+    model.setAttribute("aria-label", tr("模型"));
     const choices = thread.models;
     for (const [index, entry] of choices.entries()) {
       const option = node("option", entry.label || entry.modelId);
@@ -634,30 +798,31 @@ $("settings").onclick = () => {
       option.selected = entry === currentModel();
       model.append(option);
     }
-    if (choices.length) body.append(node("h3", "模型"), model, button("应用模型", async () => {
+    if (choices.length) body.append(node("h3", tr("模型")), model, button(tr("应用模型"), async () => {
       const next = choices[Number(model.value)];
       await act("model", { provider: next.providerId, model: next.modelId });
       if (sameSheet(ticket)) $("sheet").close();
       void refresh();
     }));
     const level = node("select");
-    level.setAttribute("aria-label", "思考档位");
+    level.setAttribute("aria-label", tr("思考档位"));
     for (const value of currentModel()?.thinkingLevels || []) {
       const option = node("option", value);
       option.value = value;
       option.selected = value === thread.config?.thinkingLevel;
       level.append(option);
     }
-    if (level.options.length) body.append(node("h3", "思考档位"), level, button("应用档位", async () => {
+    if (level.options.length) body.append(node("h3", tr("思考档位")), level, button(tr("应用档位"), async () => {
       await act("thinking", { level: level.value });
       if (sameSheet(ticket)) $("sheet").close();
       void refresh();
     }));
   }
-  body.append(button("退出登录", async () => {
+  body.append(button(tr("退出登录"), async () => {
     await api("/logout", {});
     logoutView();
   }, "danger"));
 };
 
+applyLanguage();
 void refresh();

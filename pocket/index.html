@@ -17,23 +17,24 @@
       <header class="masthead">
         <img class="mark" src="/icon.192.png" alt="" width="32" height="32">
         <strong>Pi Pocket</strong>
+        <button id="language" class="language" type="button" aria-label="Language">EN</button>
         <span id="status" class="status" role="status" data-state="loading">正在连接</span>
       </header>
 
       <main id="landing" class="landing">
         <section id="boot" class="entry" aria-labelledby="bootTitle">
           <span class="entry-icon" aria-hidden="true">π</span>
-          <h1 id="bootTitle">正在连接到 Pi</h1>
-          <p id="bootDetail">正在检查 Mac 上的工作台。</p>
-          <button class="secondary" type="button" id="retry" hidden>重新连接</button>
+          <h1 id="bootTitle" data-i18n="正在连接到 Pi">正在连接到 Pi</h1>
+          <p id="bootDetail" data-i18n="正在检查 Mac 上的工作台。">正在检查 Mac 上的工作台。</p>
+          <button class="secondary" type="button" id="retry" hidden data-i18n="重新连接">重新连接</button>
         </section>
         <section id="login" class="entry" hidden aria-labelledby="loginTitle">
           <span class="entry-icon" aria-hidden="true">π</span>
-          <h1 id="loginTitle">连接 Mac 上的 Pi</h1>
+          <h1 id="loginTitle" data-i18n="连接 Mac 上的 Pi">连接 Mac 上的 Pi</h1>
           <form id="auth">
-            <label for="pw">访问密码</label>
+            <label for="pw" data-i18n="访问密码">访问密码</label>
             <input id="pw" name="password" type="password" required maxlength="256" autocomplete="current-password">
-            <button class="primary" id="loginButton" type="submit">连接</button>
+            <button class="primary" id="loginButton" type="submit" data-i18n="连接">连接</button>
           </form>
         </section>
       </main>
@@ -44,42 +45,42 @@
             <p id="workspaceName" class="workspace-name"></p>
             <h1 id="title">选择会话</h1>
           </div>
-          <nav aria-label="工作台">
+          <nav aria-label="工作台" data-i18n-aria="工作台">
             <button id="switch" type="button" aria-haspopup="dialog">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M9 5v14M12 9h5m-5 4h5"/></svg>
-              <span>会话</span>
+              <span data-i18n="会话">会话</span>
             </button>
             <button id="files" type="button" aria-haspopup="dialog" disabled>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
-              <span>文件</span>
+              <span data-i18n="文件">文件</span>
             </button>
             <button id="settings" type="button" aria-haspopup="dialog">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="17" r="2"/></svg>
-              <span>设置</span>
+              <span data-i18n="设置">设置</span>
             </button>
           </nav>
         </div>
         <div id="connection" class="connection" hidden>
           <span id="connectionDetail"></span>
-          <button id="reconnect" type="button">重连</button>
+          <button id="reconnect" type="button" data-i18n="重连">重连</button>
         </div>
-        <section id="feed" aria-label="会话记录" tabindex="0">
+        <section id="feed" aria-label="会话记录" data-i18n-aria="会话记录" tabindex="0">
           <div class="feed-content">
-            <button hidden id="older" class="secondary" type="button">查看更早的消息</button>
+            <button hidden id="older" class="secondary" type="button" data-i18n="查看更早的消息">查看更早的消息</button>
             <p id="empty" class="empty">选择一个会话，继续在 Mac 上的工作。</p>
             <div id="rows"></div>
           </div>
         </section>
-        <button id="latest" type="button" class="latest secondary" hidden>↓ 回到最新</button>
-        <section id="questions" aria-label="等待回应"></section>
+        <button id="latest" type="button" class="latest secondary" hidden data-i18n="↓ 回到最新">↓ 回到最新</button>
+        <section id="questions" aria-label="等待回应" data-i18n-aria="等待回应"></section>
         <form id="composer">
-          <label class="sr" for="message">消息</label>
-          <textarea id="message" rows="2" maxlength="64000" placeholder="给 Pi 发消息…" required disabled></textarea>
+          <label class="sr" for="message" data-i18n="消息">消息</label>
+          <textarea id="message" rows="2" maxlength="64000" placeholder="给 Pi 发消息…" data-i18n-placeholder="给 Pi 发消息…" required disabled></textarea>
           <div class="actions">
             <span id="modelBadge" class="model-badge"></span>
-            <button id="abort" class="danger" type="button" hidden>停止</button>
-            <label id="steerLabel" hidden><input type="checkbox" id="steer"> 立即引导</label>
-            <button class="primary" id="send" type="submit" disabled>发送</button>
+            <button id="abort" class="danger" type="button" hidden data-i18n="停止">停止</button>
+            <label id="steerLabel" hidden><input type="checkbox" id="steer"> <span data-i18n="立即引导">立即引导</span></label>
+            <button class="primary" id="send" type="submit" disabled data-i18n="发送">发送</button>
           </div>
         </form>
       </main>
@@ -88,7 +89,7 @@
     <dialog id="sheet" aria-labelledby="sheetTitle">
       <div class="sheethead">
         <h2 id="sheetTitle"></h2>
-        <button id="close" class="secondary" type="button">关闭</button>
+        <button id="close" class="secondary" type="button" data-i18n="关闭">关闭</button>
       </div>
       <div id="sheetBody" class="sheetbody"></div>
     </dialog>
