@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n";
 import type { SessionRecord } from "../../../contracts/desktop-state";
 import { ThreadActionsMenu } from "./thread-actions";
 import type { ThreadAction } from "./thread-actions";
@@ -22,10 +23,14 @@ export function ChatHeaderActions({
   threadMenu,
   actions,
 }: ChatHeaderActionsProps) {
+  const { t, locale } = useTranslation();
+
   return (
     <>
       <div className="chat-header__status">
-        {session.status === "running" ? runningLabel : formatRelativeTime(session.updatedAt)}
+        {session.status === "running"
+          ? runningLabel
+          : formatRelativeTime(session.updatedAt, locale)}
       </div>
       <div
         className="chat-header__menu-wrap"
@@ -34,7 +39,7 @@ export function ChatHeaderActions({
         <button
           aria-haspopup="menu"
           aria-expanded={threadMenu.openMenu?.surface === "header"}
-          aria-label="Thread actions"
+          aria-label={t("local.copy155")}
           className="icon-button"
           data-testid="thread-header-menu"
           type="button"

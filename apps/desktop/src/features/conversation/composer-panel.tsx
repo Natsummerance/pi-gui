@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n";
 import {
   type ClipboardEvent,
   type Dispatch,
@@ -16,7 +17,7 @@ import type {
   SessionRecord,
 } from "../../../contracts/desktop-state";
 import type { MentionOption } from "./hooks/use-mention-menu";
-import { ArrowUpIcon, PlusIcon, StopSquareIcon } from "../../ui/icons";
+import { PlusIcon, StopSquareIcon } from "../../ui/icons";
 import type {
   ComposerSlashCommand,
   ComposerSlashCommandSection,
@@ -153,12 +154,27 @@ export function ComposerPanel({
   extensionNotices,
   annotations,
 }: ComposerPanelProps) {
+  const { t } = useTranslation();
+
   const hasComposerInput =
     composerDraft.trim().length > 0 || attachments.length > 0 || annotations.list.length > 0;
-  const primaryActionIsStop = selectedSession.status === "running" && !hasComposerInput;
+  const isRunning = selectedSession.status === "running";
+  const primaryActionIsStop = isRunning && !hasComposerInput;
+  const submitLabel = primaryActionIsStop
+    ? t("local.copy026")
+    : isRunning
+      ? t("composer.queueFollowUp")
+      : t("local.copy240");
+  const actionLabel = t(
+    primaryActionIsStop
+      ? "composer.stopShort"
+      : isRunning
+        ? "composer.queueShort"
+        : "composer.sendShort",
+  );
 
   return (
-    <footer className="composer" aria-busy={preparingTaskDraft}>
+    <footer className="composer composer--dock" aria-busy={preparingTaskDraft}>
       <div className="conversation conversation--composer" inert={preparingTaskDraft}>
         <ExtensionNotices notices={extensionNotices} />
         <ComposerSurface
@@ -200,9 +216,9 @@ export function ComposerPanel({
           selectedMentionIndex={selectedMentionIndex}
           onSelectMention={onSelectMention}
           onEnableMentionExtension={onEnableMentionExtension}
-          textareaLabel="Composer"
+          textareaLabel={t("local.copy023")}
           textareaTestId="composer"
-          textareaPlaceholder="Ask pi to inspect the repo, run a fix, or continue the current thread..."
+          textareaPlaceholder={t("local.copy239")}
           pinnedCards={pinnedCards}
           extensionDock={extensionDock}
           extensionDockExpanded={extensionDockExpanded}
@@ -215,6 +231,15 @@ export function ComposerPanel({
             <div className="composer__footer">
               <div className="composer__footer-row">
                 <div className="composer__config">
+                  <button
+                    aria-label={t("local.copy024")}
+                    className="icon-button composer__attach"
+                    type="button"
+                    title={t("local.copy024")}
+                    onClick={onPickAttachments}
+                  >
+                    <PlusIcon />
+                  </button>
                   <ModelSelector
                     runtime={runtime}
                     provider={provider}
@@ -227,29 +252,34 @@ export function ComposerPanel({
                     onSetThinking={onSetThinking}
                   />
                   <ExtensionFlagsBadge values={extensionFlags} />
-                  <ContextMeter usage={usage} />
                 </div>
                 <div className="composer__actions">
+                  <ContextMeter usage={usage} />
+                  {isRunning && hasComposerInput ? (
+                    <button
+                      aria-label={t("local.copy026")}
+                      className="icon-button composer__stop"
+                      type="button"
+                      title={t("local.copy026")}
+                      onClick={onStop}
+                    >
+                      <StopSquareIcon />
+                    </button>
+                  ) : null}
                   <button
-                    aria-label="Attach files"
-                    className="icon-button composer__attach"
-                    type="button"
-                    onClick={onPickAttachments}
-                  >
-                    <PlusIcon />
-                  </button>
-                  <button
-                    aria-label={primaryActionIsStop ? "Stop run" : "Send message"}
-                    className="button button--primary button--cta-icon"
+                    aria-label={submitLabel}
+                    className={`button button--primary composer__dispatch${primaryActionIsStop ? " composer__stop" : ""}`}
                     data-testid="send"
                     type="button"
+                    title={submitLabel}
                     disabled={
                       !primaryActionIsStop &&
                       (!hasComposerInput || modelOnboarding.requiresModelSelection)
                     }
-                    onClick={onSubmit}
+                    onClick={primaryActionIsStop ? onStop : onSubmit}
                   >
-                    {primaryActionIsStop ? <StopSquareIcon /> : <ArrowUpIcon />}
+                    <span aria-hidden="true">{actionLabel}</span>
+                    {primaryActionIsStop ? <StopSquareIcon /> : <DispatchIcon />}
                   </button>
                 </div>
               </div>
@@ -260,11 +290,11 @@ export function ComposerPanel({
       {preparingTaskDraft ? (
         <div className="composer__footer-row">
           <p className="composer__hint" role="status" data-testid="composer-prepare-task-status">
-            Preparing task… Your current draft is saved before opening it.
+            {t("local.copy025")}
           </p>
           {selectedSession.status === "running" ? (
             <button
-              aria-label="Stop run"
+              aria-label={t("local.copy026")}
               className="button button--primary button--cta-icon"
               data-testid="stop-while-preparing-task"
               onClick={onStop}
@@ -276,5 +306,21 @@ export function ComposerPanel({
         </div>
       ) : null}
     </footer>
+  );
+}
+
+function DispatchIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="1.65"
+    >
+      <path d="M4 10h11m-4-4 4 4-4 4" />
+    </svg>
   );
 }

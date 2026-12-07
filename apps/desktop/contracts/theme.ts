@@ -61,11 +61,11 @@ export const themePresets: readonly ThemePreset[] = [
     name: "Default",
     variants: {
       light: {
-        seed: seed("#ffffff", "#282825", "#526795", "#2ea043", "#c45666", "#d97706"),
+        seed: seed("#faf9f6", "#212b2a", "#216963", "#268157", "#b44750", "#a06a25"),
         syntaxTheme: "github-light-default",
       },
       dark: {
-        seed: seed("#1d1d1c", "#eeeeea", "#9aaed8", "#40c977", "#e05467", "#d97706"),
+        seed: seed("#191d20", "#eef1ed", "#78c4b6", "#66c495", "#f08289", "#e0ac69"),
         syntaxTheme: "github-dark-default",
       },
     },

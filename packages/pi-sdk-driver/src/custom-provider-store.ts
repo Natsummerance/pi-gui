@@ -56,7 +56,10 @@ export class CustomProviderStore {
           `Provider ID "${input.providerId}" already exists in models.json and is not managed by pi-gui.`,
         );
       }
-      providers[input.providerId] = toProviderConfig(input);
+      providers[input.providerId] = toProviderConfig(
+        input,
+        isRecord(existing) ? existing : undefined,
+      );
       await atomicWriteJson(this.modelsJsonPath, data);
     });
   }
@@ -109,17 +112,25 @@ function validateInput(input: CustomProviderInput): void {
   }
 }
 
-function toProviderConfig(input: CustomProviderInput): Record<string, unknown> {
+function toProviderConfig(
+  input: CustomProviderInput,
+  existing: Record<string, unknown> = {},
+): Record<string, unknown> {
   const trimmedKey = input.apiKey?.trim();
+  const previousModels = Array.isArray(existing.models) ? existing.models.filter(isRecord) : [];
   return {
+    ...existing,
     baseUrl: input.baseUrl,
     api: OPENAI_COMPLETIONS_API,
     apiKey: trimmedKey ? trimmedKey : CUSTOM_PROVIDER_PLACEHOLDER_API_KEY,
     [PI_GUI_CUSTOM_PROVIDER_MARKER]: true,
     models: input.models.map((model) => {
-      const entry: Record<string, unknown> = { id: model.id };
+      const previous = previousModels.find((candidate) => candidate.id === model.id);
+      const entry: Record<string, unknown> = { ...previous, id: model.id };
       if (model.contextWindow !== undefined) {
         entry.contextWindow = model.contextWindow;
+      } else {
+        delete entry.contextWindow;
       }
       return entry;
     }),

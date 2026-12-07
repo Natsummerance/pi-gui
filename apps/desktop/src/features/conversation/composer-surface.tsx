@@ -1,3 +1,5 @@
+import { displayUiText } from "../../i18n/display-copy";
+import { useTranslation } from "../../i18n";
 import {
   useRef,
   useState,
@@ -21,6 +23,7 @@ import {
   ExtensionIcon,
   FileIcon,
   ModelIcon,
+  PiGlyphIcon,
   ReasoningIcon,
   SettingsIcon,
   SkillIcon,
@@ -29,6 +32,7 @@ import {
 } from "../../ui/icons";
 import { ImageAttachmentThumb } from "./image-attachment-thumb";
 import { QueuedComposerMessages } from "./queued-composer-messages";
+import "../../styles/composer-dock.css";
 
 type ExtensionMentionOption = Extract<MentionOption, { kind: "extension" }>;
 type FileMentionOption = Extract<MentionOption, { kind: "file" }>;
@@ -128,6 +132,8 @@ export function ComposerSurface({
   footer,
   annotationChip,
 }: ComposerSurfaceProps) {
+  const { t } = useTranslation();
+
   const [isDragActive, setIsDragActive] = useState(false);
   const dragDepthRef = useRef(0);
 
@@ -173,7 +179,7 @@ export function ComposerSurface({
 
   return (
     <div
-      className={`composer__surface ${isDragActive ? "composer__surface--drag-active" : ""}`}
+      className={`composer__surface composer-dock ${isDragActive ? "composer__surface--drag-active" : ""}`}
       data-testid={`${textareaTestId}-surface`}
       onPaste={onComposerPaste}
       onDragEnter={handleDragEnter}
@@ -181,74 +187,6 @@ export function ComposerSurface({
       onDrop={handleDrop}
       onDragOver={handleDragOver}
     >
-      {isDragActive ? (
-        <div className="composer__drop-indicator" data-testid="composer-drop-indicator">
-          Drop images or files to attach
-        </div>
-      ) : null}
-      {activeSlashCommand ? (
-        <div className="composer__slash-intent">
-          <span className="composer__slash-intent-icon" aria-hidden="true">
-            <SlashCommandIcon command={activeSlashCommand} />
-          </span>
-          <span className="composer__slash-intent-body">
-            <span className="composer__slash-intent-title">{activeSlashCommand.title}</span>
-            {activeSlashCommandMeta ? (
-              <span className="composer__slash-intent-meta">{activeSlashCommandMeta}</span>
-            ) : null}
-          </span>
-          <button
-            aria-label={`Clear ${activeSlashCommand.title}`}
-            className="composer__slash-intent-clear"
-            type="button"
-            onClick={onClearSlashCommand}
-          >
-            ×
-          </button>
-        </div>
-      ) : null}
-      <QueuedComposerMessages
-        messages={queuedMessages}
-        editingQueuedMessageId={editingQueuedMessageId}
-        onEditMessage={onEditQueuedMessage}
-        onCancelEdit={onCancelQueuedEdit}
-        onRemoveMessage={onRemoveQueuedMessage}
-        onSteerMessage={onSteerQueuedMessage}
-      />
-      {annotationChip}
-      {attachments.length > 0 ? (
-        <div className="composer__attachments">
-          {attachments.map((attachment) => (
-            <div
-              className={`composer-attachment composer-attachment--${attachment.kind}`}
-              key={attachment.id}
-            >
-              {attachment.kind === "image" ? (
-                <ImageAttachmentThumb
-                  className="composer-attachment__preview"
-                  name={attachment.name}
-                  src={`data:${attachment.mimeType};base64,${attachment.data}`}
-                />
-              ) : (
-                <>
-                  <span className="composer-attachment__icon" aria-hidden="true">
-                    <FileIcon />
-                  </span>
-                  <span className="composer-attachment__name">{attachment.name}</span>
-                </>
-              )}
-              <button
-                aria-label={`Remove ${attachment.name}`}
-                className="composer-attachment__remove"
-                type="button"
-                onClick={() => onRemoveAttachment(attachment.id)}
-              >
-                ×
-              </button>
-            </div>
-          ))}
-        </div>
-      ) : null}
       {pinnedCards}
       {extensionDock && onToggleExtensionDock ? (
         <ExtensionDock
@@ -258,13 +196,89 @@ export function ComposerSurface({
           onDismiss={onDismissExtensionDock}
         />
       ) : null}
+      <QueuedComposerMessages
+        messages={queuedMessages}
+        editingQueuedMessageId={editingQueuedMessageId}
+        onEditMessage={onEditQueuedMessage}
+        onCancelEdit={onCancelQueuedEdit}
+        onRemoveMessage={onRemoveQueuedMessage}
+        onSteerMessage={onSteerQueuedMessage}
+      />
       {lastError ? (
-        <div className="composer__error error-banner" data-testid="composer-error-banner">
+        <div
+          className="composer__error error-banner"
+          data-testid="composer-error-banner"
+          role="alert"
+        >
           {lastError}
         </div>
       ) : null}
       <div className="composer__editor">
         {topNotice}
+        {isDragActive ? (
+          <div className="composer__drop-indicator" data-testid="composer-drop-indicator">
+            {t("local.copy027")}
+          </div>
+        ) : null}
+        <div className="composer__staged">
+          {activeSlashCommand ? (
+            <div className="composer__slash-intent">
+              <span className="composer__slash-intent-icon" aria-hidden="true">
+                <SlashCommandIcon command={activeSlashCommand} />
+              </span>
+              <span className="composer__slash-intent-body">
+                <span className="composer__slash-intent-title">
+                  {displayUiText(t, activeSlashCommand.title)}
+                </span>
+                {activeSlashCommandMeta ? (
+                  <span className="composer__slash-intent-meta">{activeSlashCommandMeta}</span>
+                ) : null}
+              </span>
+              <button
+                aria-label={`Clear ${displayUiText(t, activeSlashCommand.title)}`}
+                className="composer__slash-intent-clear"
+                type="button"
+                onClick={onClearSlashCommand}
+              >
+                ×
+              </button>
+            </div>
+          ) : null}
+          {annotationChip}
+          {attachments.length > 0 ? (
+            <div className="composer__attachments">
+              {attachments.map((attachment) => (
+                <div
+                  className={`composer-attachment composer-attachment--${attachment.kind}`}
+                  key={attachment.id}
+                >
+                  {attachment.kind === "image" ? (
+                    <ImageAttachmentThumb
+                      className="composer-attachment__preview"
+                      name={attachment.name}
+                      src={`data:${attachment.mimeType};base64,${attachment.data}`}
+                    />
+                  ) : (
+                    <>
+                      <span className="composer-attachment__icon" aria-hidden="true">
+                        <FileIcon />
+                      </span>
+                      <span className="composer-attachment__name">{attachment.name}</span>
+                    </>
+                  )}
+                  <button
+                    aria-label={`Remove ${attachment.name}`}
+                    className="composer-attachment__remove"
+                    type="button"
+                    onClick={() => onRemoveAttachment(attachment.id)}
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </div>
         {showMentionMenu ? (
           <div className="composer__menus">
             <div
@@ -298,7 +312,7 @@ export function ComposerSurface({
                         <span className="slash-menu__section-icon" aria-hidden="true">
                           {section.id === "runtime" ? <SparkIcon /> : <SettingsIcon />}
                         </span>
-                        <span>{section.title}</span>
+                        <span>{displayUiText(t, section.title)}</span>
                       </div>
                     ) : null}
                     {section.items.map((command) => (
@@ -314,7 +328,9 @@ export function ComposerSurface({
                         {command.section === "runtime" ? (
                           <span className="slash-menu__content slash-menu__content--skill">
                             <span className="slash-menu__line">
-                              <span className="slash-menu__title">{command.title}</span>
+                              <span className="slash-menu__title">
+                                {displayUiText(t, command.title)}
+                              </span>
                               {command.sourceLabel ? (
                                 <span className="slash-menu__skill-badge">
                                   {command.sourceLabel}
@@ -322,11 +338,13 @@ export function ComposerSurface({
                               ) : null}
                               {command.compatibility?.status === "terminal-only" ? (
                                 <span className="slash-menu__skill-badge slash-menu__skill-badge--warning">
-                                  Terminal-only
+                                  {t("local.copy028")}
                                 </span>
                               ) : null}
                             </span>
-                            <span className="slash-menu__description">{command.description}</span>
+                            <span className="slash-menu__description">
+                              {displayUiText(t, command.description)}
+                            </span>
                             <span className="slash-menu__meta">
                               <span className="slash-menu__command slash-menu__command--skill">
                                 {command.command}
@@ -336,10 +354,14 @@ export function ComposerSurface({
                         ) : (
                           <span className="slash-menu__content">
                             <span className="slash-menu__line">
-                              <span className="slash-menu__title">{command.title}</span>
+                              <span className="slash-menu__title">
+                                {displayUiText(t, command.title)}
+                              </span>
                               <span className="slash-menu__command">{command.command}</span>
                             </span>
-                            <span className="slash-menu__description">{command.description}</span>
+                            <span className="slash-menu__description">
+                              {displayUiText(t, command.description)}
+                            </span>
                           </span>
                         )}
                       </button>
@@ -363,8 +385,12 @@ export function ComposerSurface({
                       type="button"
                       onClick={() => onSelectSlashOption(option)}
                     >
-                      <span className="slash-menu__option-title">{option.label}</span>
-                      <span className="slash-menu__option-description">{option.description}</span>
+                      <span className="slash-menu__option-title">
+                        {displayUiText(t, option.label)}
+                      </span>
+                      <span className="slash-menu__option-description">
+                        {displayUiText(t, option.description)}
+                      </span>
                     </button>
                   ))
                 ) : slashOptionEmptyState ? (
@@ -379,18 +405,23 @@ export function ComposerSurface({
             ) : null}
           </div>
         ) : null}
-        <textarea
-          aria-label={textareaLabel}
-          className={textareaClassName}
-          data-testid={textareaTestId}
-          ref={composerRef}
-          value={composerDraft}
-          onChange={(event) => {
-            setComposerDraft(event.target.value);
-          }}
-          onKeyDown={onComposerKeyDown}
-          placeholder={textareaPlaceholder}
-        />
+        <div className="composer__writing">
+          <span className="composer__mark" aria-hidden="true">
+            <PiGlyphIcon />
+          </span>
+          <textarea
+            aria-label={textareaLabel}
+            className={textareaClassName}
+            data-testid={textareaTestId}
+            ref={composerRef}
+            value={composerDraft}
+            onChange={(event) => {
+              setComposerDraft(event.target.value);
+            }}
+            onKeyDown={onComposerKeyDown}
+            placeholder={textareaPlaceholder}
+          />
+        </div>
         <div className="composer__bar">{footer}</div>
       </div>
     </div>
@@ -408,6 +439,8 @@ function MentionMenuSections({
   readonly onSelect: (option: MentionOption) => void;
   readonly onEnableExtension: (option: ExtensionMentionOption) => void;
 }) {
+  const { t } = useTranslation();
+
   const extensionOptions = options.filter(
     (option): option is ExtensionMentionOption => option.kind === "extension",
   );
@@ -419,7 +452,7 @@ function MentionMenuSections({
     <>
       {extensionOptions.length > 0 ? (
         <MentionMenuSection
-          title="Extensions"
+          title={t("local.copy029")}
           options={extensionOptions}
           selectedIndex={selectedIndex}
           allOptions={options}
@@ -429,7 +462,7 @@ function MentionMenuSections({
       ) : null}
       {fileOptions.length > 0 ? (
         <MentionMenuSection
-          title="Files"
+          title={t("local.copy030")}
           options={fileOptions}
           selectedIndex={selectedIndex}
           allOptions={options}

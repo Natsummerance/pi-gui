@@ -20,6 +20,9 @@ export function estimateRowHeight(item: DisplayTimelineItem, width: number): num
     case "turn-marker":
     case "working":
       return 32;
+    case "tool-group":
+    case "compaction-notice":
+      return 36;
     case "turn-changes":
       return 74 + Math.min(item.turn.files.length, 6) * 36;
     case "message":
@@ -74,6 +77,10 @@ export function sameRowContent(a: DisplayTimelineItem, b: DisplayTimelineItem): 
       return b.kind === a.kind && a.label === b.label && a.presentation === b.presentation;
     case "activity":
       return b.kind === a.kind && a.label === b.label && a.detail === b.detail;
+    case "tool-group":
+      return b.kind === a.kind && a.count === b.count && a.running === b.running && a.failed === b.failed;
+    case "compaction-notice":
+      return b.kind === a.kind && a.state === b.state;
     case "custom":
       return b.kind === a.kind && a.customType === b.customType && a.text === b.text;
     case "card":

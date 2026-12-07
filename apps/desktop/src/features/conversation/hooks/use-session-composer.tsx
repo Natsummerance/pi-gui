@@ -101,11 +101,6 @@ export function useSessionComposer(params: UseSessionComposerParams) {
       composerDraft.trim().length > 0 ||
       composerAttachments.length > 0 ||
       annotations.list.length > 0;
-    if (selectedSession.status === "running" && !hasComposerInput) {
-      stopCurrentRun();
-      return;
-    }
-
     if (!hasComposerInput) {
       return;
     }
@@ -366,17 +361,6 @@ export function useSessionComposer(params: UseSessionComposerParams) {
       return;
     }
 
-    if (
-      event.key === "Enter" &&
-      !event.shiftKey &&
-      !event.nativeEvent.isComposing &&
-      selectedSession?.status === "running"
-    ) {
-      event.preventDefault();
-      submitComposerDraft({ deliverAs: event.metaKey || event.ctrlKey ? "steer" : "followUp" });
-      return;
-    }
-
     if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) {
       return;
     }
@@ -393,7 +377,12 @@ export function useSessionComposer(params: UseSessionComposerParams) {
       return;
     }
 
-    submitComposerDraft();
+    submitComposerDraft({
+      deliverAs:
+        selectedSession?.status === "running" && (event.metaKey || event.ctrlKey)
+          ? "steer"
+          : undefined,
+    });
   };
 
   return {

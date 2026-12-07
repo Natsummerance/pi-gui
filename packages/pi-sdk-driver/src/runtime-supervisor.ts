@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { getSupportedThinkingLevels } from "@earendil-works/pi-ai";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import {
   CredentialSynchronizationError,
@@ -835,6 +836,7 @@ export class RuntimeSupervisor implements RuntimeResourceDriver {
           available: availableKeys.has(`${model.provider}:${model.id}`),
           authType: provider?.authType ?? "none",
           reasoning: Boolean(model.reasoning),
+          thinkingLevels: getSupportedThinkingLevels(model),
           supportsImages: model.input.includes("image"),
           scope: scopeOf({ providerId: model.provider, modelId: model.id }),
         };

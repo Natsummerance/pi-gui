@@ -146,6 +146,11 @@ for (const { finish, prompt } of pendingPrompts) {
       }
       await clickSession(page, "Pending prompt");
       await expect(page.getByRole("button", { name: "Stop run", exact: true })).toBeVisible();
+      const composer = page.getByTestId("composer");
+      await expect(composer).toHaveValue("");
+      await composer.press("Enter");
+      await composer.fill("Keep this unsent follow-up");
+      await expect(page.getByTestId("send")).toHaveAttribute("aria-label", "Queue follow-up");
       await page.getByRole("button", { name: "Stop run", exact: true }).click();
       await expect(page.getByTestId("send")).toHaveAttribute("aria-label", "Send message", {
         timeout: 5_000,
@@ -153,6 +158,7 @@ for (const { finish, prompt } of pendingPrompts) {
       await expect(
         page.locator(`.session-row[data-session-id="${target.sessionId}"]`),
       ).not.toHaveAttribute("data-sidebar-indicator", "running");
+      await expect(composer).toHaveValue("Keep this unsent follow-up");
     } finally {
       await harness.close();
     }

@@ -56,6 +56,7 @@ export interface ComposerSlashOptionEmptyState {
 
 export interface ComposerModelOption extends ComposerSlashOption {
   readonly providerId: string;
+  readonly providerName?: string;
   readonly modelId: string;
 }
 
@@ -328,6 +329,7 @@ export function buildModelOptions(
       label: `${model.providerName} · ${model.label}`,
       description: model.modelId,
       providerId: model.providerId,
+      providerName: model.providerName,
       modelId: model.modelId,
     }));
 }
@@ -335,13 +337,17 @@ export function buildModelOptions(
 export function slashOptionsForCommand(
   command: ComposerSlashCommand | undefined,
   runtime?: RuntimeSnapshot,
+  model?: { readonly provider?: string; readonly modelId?: string },
 ): readonly ComposerSlashOption[] {
   if (!command) {
     return [];
   }
 
   if (command.kind === "thinking") {
-    return THINKING_OPTIONS;
+    const supported = runtime?.models.find(
+      (entry) => entry.providerId === model?.provider && entry.modelId === model?.modelId,
+    )?.thinkingLevels;
+    return THINKING_OPTIONS.filter((option) => !supported || supported.includes(option.value));
   }
   if (command.kind === "model") {
     return buildModelOptions(runtime);

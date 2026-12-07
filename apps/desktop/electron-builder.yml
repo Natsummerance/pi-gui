@@ -16,14 +16,16 @@ files:
     to: node_modules/proper-lockfile/node_modules/retry
     filter:
       - "**/*"
-  # The collector nests the newer SSO under Bedrock. Its token provider must
-  # stay below SSO: Bedrock itself pins a different token-provider version.
+  # SSO and Bedrock pin different token providers. Keep the SSO copy nested
+  # under its owner even when electron-builder flattens the hoisted graph.
   - from: ../../node_modules/@aws-sdk/credential-provider-sso/node_modules/@aws-sdk/token-providers
-    to: node_modules/@aws-sdk/client-bedrock-runtime/node_modules/@aws-sdk/credential-provider-sso/node_modules/@aws-sdk/token-providers
+    to: node_modules/@aws-sdk/credential-provider-sso/node_modules/@aws-sdk/token-providers
     filter:
       - "**/*"
 
 extraResources:
+  - from: resources/pocket/desktop.cjs
+    to: pocket/desktop.cjs
   - from: resources/icon.png
     to: icon.png
 
@@ -121,5 +123,5 @@ dmg:
 
 publish:
   provider: github
-  owner: minghinmatthewlam
+  owner: Natsummerance
   repo: pi-gui

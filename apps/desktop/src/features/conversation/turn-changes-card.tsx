@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n";
 import { useRef, useState } from "react";
 import type { TurnChangeSummary, TurnChangedFile } from "../../../contracts/review";
 import { FileDiffIcon } from "../../ui/icons";
@@ -14,6 +15,8 @@ export function TurnChangesCard({
   readonly turn: TurnChangeSummary;
   readonly onOpen?: OpenTurnChange;
 }) {
+  const { t } = useTranslation();
+
   const [expanded, setExpanded] = useState(false);
   const listRef = useRef<HTMLUListElement | null>(null);
   const { files } = turn;
@@ -29,11 +32,7 @@ export function TurnChangesCard({
   const firstFile = files[0];
 
   return (
-    <section
-      className="turn-changes"
-      aria-label="Files changed in this turn"
-      data-testid="turn-changes"
-    >
+    <section className="turn-changes" aria-label={t("local.copy090")} data-testid="turn-changes">
       <header className="turn-changes__header">
         <span className="turn-changes__glyph" aria-hidden="true">
           <FileDiffIcon />
@@ -50,7 +49,7 @@ export function TurnChangesCard({
             className="turn-changes__review"
             onClick={() => onOpen(turn, firstFile.path)}
           >
-            Review
+            {t("local.copy091")}
           </button>
         ) : null}
       </header>
@@ -105,10 +104,12 @@ function FilePath({ path }: { readonly path: string }) {
 }
 
 function FileStats({ file }: { readonly file: TurnChangedFile }) {
+  const { t } = useTranslation();
+
   return file.lines ? (
     <LineStats lines={file.lines} />
   ) : (
-    <span className="turn-changes__stats turn-changes__binary">Binary</span>
+    <span className="turn-changes__stats turn-changes__binary">{t("local.copy092")}</span>
   );
 }
 

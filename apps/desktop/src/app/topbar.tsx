@@ -1,7 +1,8 @@
+import { useTranslation } from "../i18n";
 import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import type { AppView, WorkspaceRecord, WorktreeRecord } from "../../contracts/desktop-state";
 import { getSidePanelToggleShortcutLabel, type PiDesktopApi } from "../../contracts/ipc";
-import { SidePanelIcon } from "../ui/icons";
+import { FolderIcon, SidePanelIcon, WorktreeIcon } from "../ui/icons";
 
 interface TopbarProps {
   readonly activeView: AppView;
@@ -31,6 +32,8 @@ export function Topbar({
   editorControl,
   onTogglePanel,
 }: TopbarProps) {
+  const { t } = useTranslation();
+
   const handleDoubleClick = (event: ReactMouseEvent<HTMLElement>) => {
     const target = event.target;
     if (!(target instanceof HTMLElement) || target.closest(".topbar__actions")) return;
@@ -45,31 +48,25 @@ export function Topbar({
 
   return (
     <header className="topbar" data-testid="topbar" onDoubleClick={handleDoubleClick}>
-      <div className="topbar__title">
-        <span
-          className="topbar__workspace"
-          title={checkoutLabel ? `${rootWorkspace?.name ?? ""} · ${checkoutLabel}` : undefined}
-        >
-          {rootWorkspace ? rootWorkspace.name : "Open a folder to begin"}
+      <div className="pi-session-heading">
+        <span className="pi-session-heading__symbol" aria-hidden="true">
+          {selectedWorkspace?.kind === "worktree" ? <WorktreeIcon /> : <FolderIcon />}
         </span>
-        {sessionTitle ? (
-          <>
-            <span className="topbar__separator">/</span>
+        <div className="pi-session-heading__labels">
+          <span className="pi-session-heading__location" title={checkoutLabel}>
+            {rootWorkspace?.name ?? t("local.copy156")}
+            {checkoutLabel && checkoutLabel !== rootWorkspace?.name ? (
+              <span> · {checkoutLabel}</span>
+            ) : null}
+          </span>
+          {sessionTitle ? (
             <h1 className="chat-header__title" title={sessionTitle}>
               {sessionTitle}
             </h1>
-          </>
-        ) : activeView === "threads" && checkoutLabel ? (
-          <>
-            <span className="topbar__separator">/</span>
-            <span className="topbar__session">{checkoutLabel}</span>
-          </>
-        ) : activeView === "new-thread" && rootWorkspace ? (
-          <>
-            <span className="topbar__separator">/</span>
-            <span className="topbar__session">New thread</span>
-          </>
-        ) : null}
+          ) : activeView === "new-thread" && rootWorkspace ? (
+            <span className="pi-session-heading__state">{t("local.copy009")}</span>
+          ) : null}
+        </div>
       </div>
       <div className="topbar__actions">
         {children}
@@ -78,18 +75,19 @@ export function Topbar({
           <div className="shortcut-tooltip-wrap topbar__tooltip-wrap">
             <button
               type="button"
-              aria-label="Toggle side panel"
+              aria-label={t("local.copy013")}
               aria-pressed={panelVisible}
               aria-controls="task-workbench"
               data-testid="toggle-side-panel"
-              className={`icon-button topbar__icon${panelVisible ? " icon-button--active" : ""}`}
+              className="pi-panel-launch"
               disabled={!panelAvailable}
               onClick={onTogglePanel}
             >
               <SidePanelIcon />
+              <span>{t("workspace.launcher")}</span>
             </button>
             <span className="shortcut-tooltip topbar__tooltip" role="tooltip">
-              <span>{panelVisible ? "Hide side panel" : "Show side panel"}</span>
+              <span>{panelVisible ? t("local.copy229") : t("activity.showPanel")}</span>
               <kbd>{getSidePanelToggleShortcutLabel(api.platform)}</kbd>
             </span>
           </div>

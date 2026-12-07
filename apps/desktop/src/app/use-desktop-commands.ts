@@ -152,7 +152,9 @@ export function useDesktopCommands(input: DesktopCommandsInput) {
     // Render the chooser now so its first choice can take focus in this press.
     // A frame callback would not run while the window is hidden.
     flushSync(() => workbench.showChooser());
-    document.querySelector<HTMLElement>('[data-testid="workbench-chooser"] button')?.focus();
+    document
+      .querySelector<HTMLElement>('[data-testid="workbench-chooser"] [data-workbench-tool]')
+      ?.focus();
     return true;
   };
   const selectSidePanelTab = (index: number) => {

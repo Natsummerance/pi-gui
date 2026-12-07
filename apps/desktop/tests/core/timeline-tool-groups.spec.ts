@@ -1,0 +1,63 @@
+import { expect, test } from "@playwright/test";
+import {
+  createNamedThread,
+  desktopShortcut,
+  emitTestSessionEvent,
+  getDesktopState,
+  launchDesktop,
+  makeUserDataDir,
+  makeWorkspace,
+  waitForTimelineLayout,
+  waitForWorkspaceByPath,
+} from "../helpers/electron-app";
+
+test("collapses adjacent tools and reveals their original rows for inspection and search", async () => {
+  const profile = await makeUserDataDir();
+  const workspace = await makeWorkspace("folded-tools");
+  const harness = await launchDesktop(profile, {
+    initialWorkspaces: [workspace],
+    testMode: "background",
+  });
+  try {
+    const page = await harness.firstWindow();
+    await waitForWorkspaceByPath(page, workspace);
+    await createNamedThread(page, "Tool activity");
+    const state = await getDesktopState(page);
+    const sessionRef = { workspaceId: state.selectedWorkspaceId!, sessionId: state.selectedSessionId! };
+    const timestamp = new Date().toISOString();
+    for (const callId of ["first", "second"]) {
+      await emitTestSessionEvent(harness, {
+        type: "toolStarted", sessionRef, timestamp, toolName: "read", callId,
+        input: { path: `${callId}-fixture.txt` },
+      });
+      await emitTestSessionEvent(harness, {
+        type: "toolFinished", sessionRef, timestamp, callId,
+        success: true, output: `Contents of ${callId}`,
+      });
+    }
+    const group = page.getByTestId("timeline-tool-group");
+    const tool = page.locator(".timeline-tool");
+    await expect(group).toContainText("2");
+    await expect(group).toHaveAttribute("aria-expanded", "false");
+    await expect(tool).toHaveCount(0);
+    await waitForTimelineLayout(page);
+    await group.press("Enter");
+    await expect(group).toHaveAttribute("aria-expanded", "true");
+    await expect(tool).toHaveCount(2);
+    await waitForTimelineLayout(page);
+    await tool.first().locator(".timeline-tool__header").click();
+    await expect(tool.first().locator(".timeline-tool__body")).toContainText("Contents of first");
+    await waitForTimelineLayout(page);
+    await group.click();
+    await expect(tool).toHaveCount(0);
+
+    await page.keyboard.press(desktopShortcut("f"));
+    const search = page.getByTestId("thread-search-bar").locator("input");
+    await search.fill("second-fixture.txt");
+    await expect(page.locator("mark.thread-find-active")).toBeVisible();
+    await search.press("Escape");
+    await expect(tool).toHaveCount(0);
+  } finally {
+    await harness.close();
+  }
+});

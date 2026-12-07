@@ -1,4 +1,5 @@
 import type { ExtensionAction } from "./extension-actions.js";
+import type { SessionTokenCounts } from "./usage.js";
 
 export interface SessionTranscriptImageAttachment {
   readonly kind: "image";
@@ -116,7 +117,17 @@ export interface SessionTranscriptPin {
   readonly card: ExtensionCard | null;
 }
 
+/** Recorded model-call telemetry, including replies containing only tool calls. */
+export interface SessionTranscriptModelUsage {
+  readonly kind: "model-usage";
+  readonly id: string;
+  readonly createdAt: string;
+  readonly tokens?: SessionTokenCounts;
+  readonly durationMs?: number;
+}
+
 export type SessionTranscriptItem =
+  | SessionTranscriptModelUsage
   | SessionTranscriptMessage
   | SessionTranscriptToolCall
   | SessionTranscriptCustomMessage

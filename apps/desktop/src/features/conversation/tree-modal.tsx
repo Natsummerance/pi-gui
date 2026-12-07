@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n";
 import {
   useEffect,
   useLayoutEffect,
@@ -66,6 +67,8 @@ export function TreeModal({
   onClose,
   onNavigate,
 }: TreeModalProps) {
+  const { t } = useTranslation();
+
   const [step, setStep] = useState<"select" | "summary">("select");
   const [search, setSearch] = useState("");
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
@@ -314,13 +317,13 @@ export function TreeModal({
       >
         <div className="tree-modal__header">
           <div>
-            <div className="tree-modal__eyebrow">Session tree</div>
+            <div className="tree-modal__eyebrow">{t("local.copy074")}</div>
             <h2 className="tree-modal__title">
               {step === "summary" ? "Switch branch" : "Browse branches"}
             </h2>
           </div>
           <button
-            aria-label="Close tree modal"
+            aria-label={t("local.copy075")}
             className="tree-modal__close"
             disabled={submitting}
             type="button"
@@ -344,7 +347,7 @@ export function TreeModal({
 
         {loading ? (
           <div className="tree-modal__loading" data-testid="tree-modal-loading">
-            Loading session tree…
+            {t("local.copy076")}
           </div>
         ) : null}
 
@@ -353,10 +356,10 @@ export function TreeModal({
             <div className="tree-modal__search-row">
               <input
                 autoFocus
-                aria-label="Search session tree"
+                aria-label={t("local.copy077")}
                 className="tree-modal__search"
                 data-testid="tree-modal-search"
-                placeholder="Search visible tree entries"
+                placeholder={t("local.copy078")}
                 ref={searchRef}
                 value={search}
                 onChange={(event) => {
@@ -375,7 +378,7 @@ export function TreeModal({
 
             <div className="tree-modal__list" data-testid="tree-modal-list" ref={setListElement}>
               {displayRows.length === 0 ? (
-                <div className="tree-modal__empty">No matching nodes.</div>
+                <div className="tree-modal__empty">{t("local.copy079")}</div>
               ) : (
                 displayRows.map((row) => {
                   const isSelected = row.node.id === selectedId;
@@ -430,13 +433,10 @@ export function TreeModal({
             </div>
 
             <div className="tree-modal__footer">
-              <div className="tree-modal__hint">
-                Selecting a user prompt reopens it in the composer. Selecting any other node jumps
-                directly there.
-              </div>
+              <div className="tree-modal__hint">{t("local.copy080")}</div>
               <div className="tree-modal__actions">
                 <button className="button button--secondary" type="button" onClick={onClose}>
-                  Cancel
+                  {t("local.copy055")}
                 </button>
                 <button
                   className="button button--primary"
@@ -453,49 +453,40 @@ export function TreeModal({
 
         {!loading && tree && step === "summary" ? (
           <div className="tree-modal__summary-step" data-testid="tree-summary-step">
-            <div className="tree-modal__summary-copy">
-              You&apos;re leaving the current branch. Choose whether pi should summarize the
-              abandoned path before switching.
-            </div>
+            <div className="tree-modal__summary-copy">{t("local.copy081")}</div>
             <div className="tree-summary-options">
               <button
                 className={`tree-summary-option ${summaryMode === "none" ? "tree-summary-option--selected" : ""}`}
                 type="button"
                 onClick={() => setSummaryMode("none")}
               >
-                <span className="tree-summary-option__title">No summary</span>
-                <span className="tree-summary-option__description">
-                  Jump immediately with no branch summary.
-                </span>
+                <span className="tree-summary-option__title">{t("local.copy082")}</span>
+                <span className="tree-summary-option__description">{t("local.copy083")}</span>
               </button>
               <button
                 className={`tree-summary-option ${summaryMode === "summary" ? "tree-summary-option--selected" : ""}`}
                 type="button"
                 onClick={() => setSummaryMode("summary")}
               >
-                <span className="tree-summary-option__title">Summarize</span>
-                <span className="tree-summary-option__description">
-                  Generate a branch summary before switching.
-                </span>
+                <span className="tree-summary-option__title">{t("local.copy084")}</span>
+                <span className="tree-summary-option__description">{t("local.copy085")}</span>
               </button>
               <button
                 className={`tree-summary-option ${summaryMode === "custom" ? "tree-summary-option--selected" : ""}`}
                 type="button"
                 onClick={() => setSummaryMode("custom")}
               >
-                <span className="tree-summary-option__title">Summarize with custom prompt</span>
-                <span className="tree-summary-option__description">
-                  Provide extra instructions for the summary.
-                </span>
+                <span className="tree-summary-option__title">{t("local.copy086")}</span>
+                <span className="tree-summary-option__description">{t("local.copy087")}</span>
               </button>
             </div>
 
             {summaryMode === "custom" ? (
               <textarea
                 autoFocus
-                aria-label="Custom summary instructions"
+                aria-label={t("local.copy088")}
                 className="tree-modal__custom-instructions"
-                placeholder="Focus the summary on decisions, changed files, and unresolved risks."
+                placeholder={t("local.copy089")}
                 ref={customInstructionsRef}
                 value={customInstructions}
                 onChange={(event) => setCustomInstructions(event.target.value)}
@@ -517,7 +508,7 @@ export function TreeModal({
                   type="button"
                   onClick={() => setStep("select")}
                 >
-                  Back
+                  {t("local.copy018")}
                 </button>
                 <button
                   className="button button--primary"

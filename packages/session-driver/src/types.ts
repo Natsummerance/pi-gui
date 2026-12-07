@@ -46,6 +46,7 @@ export interface SessionSnapshot {
   readonly workspace: WorkspaceRef;
   readonly title: string;
   readonly status: SessionStatus;
+  readonly compactionState?: "running" | "completed" | "failed" | "cancelled";
   readonly updatedAt: Timestamp;
   readonly archivedAt?: Timestamp;
   readonly preview?: string;
@@ -208,6 +209,7 @@ export interface AssistantDeltaEvent extends SessionEventBase {
 /** Finalizes one assistant message while the containing run may continue. */
 export interface AssistantMessageEndedEvent extends SessionEventBase {
   readonly type: "assistantMessageEnded";
+  readonly modelUsage?: import("./transcript.js").SessionTranscriptModelUsage;
 }
 
 /** Identifies the immediately preceding ended assistant message after Pi persists it. */

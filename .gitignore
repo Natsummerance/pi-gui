@@ -29,6 +29,9 @@ tmp-sample-design.png
 !/packages/**/*.css
 index.html
 !apps/**/index.html
+!/pocket/index.html
+!/pocket/ui.js
+!/pocket/style.css
 
 # Vite hashed build output (anywhere)
 *-[A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9].js

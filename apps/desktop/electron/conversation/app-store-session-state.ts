@@ -52,7 +52,7 @@ export function updateSessionRecord(
   session: SessionRecord,
   options: {
     readonly snapshot?: Partial<
-      Pick<SessionSnapshot, "title" | "updatedAt" | "archivedAt" | "preview" | "status" | "config">
+      Pick<SessionSnapshot, "title" | "updatedAt" | "archivedAt" | "preview" | "status" | "config" | "compactionState">
     >;
     readonly status?: SessionRecord["status"];
     readonly transcript: readonly TranscriptMessage[];
@@ -77,6 +77,7 @@ export function updateSessionRecord(
     archivedAt: options.snapshot?.archivedAt ?? session.archivedAt,
     preview: options.preview ?? options.snapshot?.preview ?? session.preview,
     status: nextStatus,
+    ...(options.snapshot?.compactionState ? { compactionState: options.snapshot.compactionState } : {}),
     runningSince: options.runningSince,
     hasUnseenUpdate: hasUnseenSessionUpdate(
       nextStatus,

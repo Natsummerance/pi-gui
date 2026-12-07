@@ -1,0 +1,203 @@
+/* The draft, its staged material, and dispatch controls share one surface. */
+.composer .composer-dock {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  container: pi-draft / inline-size;
+}
+
+.composer-dock .composer__editor {
+  gap: 0;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-3xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color var(--motion-fast) var(--ease-out),
+    box-shadow var(--motion-base) var(--ease-out);
+}
+
+.composer-dock .composer__editor:focus-within {
+  border-color: var(--accent-tint-border);
+  box-shadow:
+    0 0 0 2px var(--accent-tint-bg),
+    var(--shadow-sm);
+}
+
+.composer-dock .composer__writing {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) var(--space-3);
+}
+
+.composer__writing .composer__mark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px 9px 9px 3px;
+  background: var(--accent-tint-bg);
+  color: var(--accent);
+}
+
+.composer__mark svg {
+  width: 16px;
+  height: 16px;
+}
+
+.composer-dock .composer__writing textarea {
+  padding: 2px 0 0;
+  min-height: 52px;
+  font-size: var(--text-md);
+  line-height: 1.55;
+}
+
+.composer-dock .composer__writing textarea.new-thread__textarea {
+  min-height: 72px;
+}
+
+.composer-dock .composer__bar {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-block-start: 1px solid var(--line);
+  border-radius: 0 0 calc(var(--radius-3xl) - 1px) calc(var(--radius-3xl) - 1px);
+  background: var(--surface-muted);
+}
+
+.composer-dock .composer__bar .composer__footer-row {
+  align-items: center;
+  min-height: 34px;
+  gap: var(--space-2);
+}
+
+.composer-dock .composer__bar .composer__config {
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.composer-dock .composer__bar .composer__actions {
+  gap: var(--space-1-5);
+}
+
+.composer-dock .composer__actions .context-meter__card {
+  left: auto;
+  right: 0;
+  width: min(300px, calc(100cqi - 136px));
+  transform: none;
+}
+
+.composer-dock .composer__config .composer__attach {
+  flex-shrink: 0;
+  margin-inline-end: var(--space-1);
+  border-color: var(--line);
+  border-radius: 9px 9px 9px 3px;
+  background: var(--surface);
+}
+
+.composer-dock .composer__config .composer__attach:hover {
+  color: var(--accent);
+  border-color: var(--accent-tint-border);
+  background: var(--accent-tint-bg);
+}
+
+.composer-dock .composer__actions .composer__dispatch {
+  min-width: 36px;
+  min-height: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2-5);
+  border-radius: 10px 10px 10px 4px;
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  white-space: nowrap;
+}
+
+.composer-dock .composer__actions .composer__dispatch.composer__stop {
+  width: auto;
+}
+
+.composer__dispatch svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+
+.composer-dock .composer__staged:not(:empty) {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) 0;
+}
+
+.composer-dock .composer__staged :is(.composer__attachments, .composer__slash-intent) {
+  margin-block-end: 0;
+}
+
+.composer-dock .composer__staged .composer__slash-intent {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--accent-tint-border);
+  border-radius: var(--radius-md);
+  background: var(--accent-tint-bg);
+}
+
+.composer-dock .composer__error {
+  margin: 0;
+}
+
+.composer-dock .composer__editor > .model-onboarding-notice {
+  margin: var(--space-3) var(--space-3) 0;
+}
+
+.composer-dock .queued-composer-messages {
+  margin: 0;
+}
+
+.composer--dock > .composer__footer-row {
+  padding-block: var(--space-1);
+}
+
+.composer-dock.composer__surface--drag-active .composer__editor {
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring), var(--shadow-sm);
+}
+
+.composer-dock .composer__drop-indicator {
+  color: var(--text-strong);
+  background: var(--surface);
+  border: 1px solid var(--accent-tint-border);
+  z-index: 5;
+}
+
+@container pi-draft (max-width: 440px) {
+  .composer-dock .composer__actions .composer__dispatch {
+    padding-inline: var(--space-2);
+  }
+
+  .composer__dispatch > span {
+    display: none;
+  }
+
+  .composer-dock .composer__writing {
+    padding-inline: var(--space-3);
+    gap: var(--space-2);
+  }
+
+  .composer-dock .composer__bar {
+    padding-inline: var(--space-2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .composer-dock .composer__editor {
+    transition: none;
+  }
+}

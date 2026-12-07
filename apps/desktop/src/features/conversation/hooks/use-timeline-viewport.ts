@@ -7,7 +7,8 @@ import {
   type MutableRefObject,
 } from "react";
 import { flushSync } from "react-dom";
-import type { DisplayTimelineItem } from "../../../../contracts/timeline-types";
+import type { DisplayTimelineItem, TimelineCompactionNotice } from "../../../../contracts/timeline-types";
+import { foldToolGroups } from "../timeline-tool-groups";
 import {
   anchorAt,
   compensateAnchorShift,
@@ -28,6 +29,7 @@ interface Options {
   readonly active: boolean;
   readonly transcriptReady: boolean;
   readonly rows: readonly DisplayTimelineItem[];
+  readonly compactionState?: TimelineCompactionNotice["state"];
   readonly paneRef: MutableRefObject<HTMLDivElement | null>;
 }
 
@@ -47,7 +49,8 @@ export function useTimelineViewport({
   sessionKey,
   active,
   transcriptReady,
-  rows,
+  rows: sourceRows,
+  compactionState,
   paneRef,
 }: Options) {
   const saved = useRef(new Map<string, TimelinePosition>());
@@ -75,6 +78,21 @@ export function useTimelineViewport({
   const [pane, setPane] = useState<HTMLDivElement | null>(null);
   const [searchMode, setSearchMode] = useState(false);
   const [showJumpToLatest, setShowJumpToLatest] = useState(false);
+  const [toolGroups, setToolGroups] = useState({ sessionKey, expansion: new Map<string, boolean>() });
+  const rows = useMemo(() => {
+    const expansion = toolGroups.sessionKey === sessionKey ? toolGroups.expansion : new Map();
+    const grouped = foldToolGroups(sourceRows, expansion, searchMode);
+    if (!compactionState) return grouped;
+    const notice: TimelineCompactionNotice = {
+      kind: "compaction-notice",
+      id: "compaction-notice",
+      state: compactionState,
+    };
+    if (compactionState === "running" && grouped.at(-1)?.kind === "working") {
+      return [...grouped.slice(0, -1), notice];
+    }
+    return [...grouped, notice];
+  }, [sourceRows, compactionState, searchMode, toolGroups, sessionKey]);
   const destination = (state: ScrollState): TimelinePosition =>
     state.kind === "restoring" ? state.destination : state;
 
@@ -285,9 +303,9 @@ export function useTimelineViewport({
     markLayout(pane, measured && !current.frame ? "settled" : "settling");
     if (current.key) saved.current.set(current.key, destination(current.state));
     // The Working line is always last while a run goes; new activity is the content above it.
-    const contentCount = rows.at(-1)?.kind === "working" ? rows.length - 1 : rows.length;
-    const last = rows[contentCount - 1];
-    const marker = `${contentCount}:${last?.id ?? ""}:${last?.kind === "message" ? last.text.length : last?.kind === "tool" ? last.status : ""}`;
+    const contentCount = sourceRows.at(-1)?.kind === "working" ? sourceRows.length - 1 : sourceRows.length;
+    const last = sourceRows[contentCount - 1];
+    const marker = `${contentCount}:${last?.id ?? ""}:${last?.kind === "message" ? last.text.length : last?.kind === "tool" ? last.status : ""}:${compactionState ?? ""}`;
     if (destination(current.state).kind === "following") current.newActivity = false;
     else if (current.activityMarker && marker !== current.activityMarker)
       current.newActivity = true;
@@ -301,6 +319,8 @@ export function useTimelineViewport({
     layoutRevision,
     placedFromEstimates,
     rows,
+    sourceRows,
+    compactionState,
     target,
     placements,
     schedule,
@@ -424,6 +444,23 @@ export function useTimelineViewport({
     },
     [paneRef, schedule],
   );
+  const toggleToolGroup = useCallback(
+    (id: string, expanded: boolean) => {
+      const current = model.current;
+      const pane = paneRef.current;
+      // Keep the control in place when the user unfolds tool calls near the bottom.
+      if (pane && current.state.kind === "following") {
+        const anchor = anchorAt(current.layout, pane.scrollTop);
+        if (anchor) current.state = { kind: "reading", anchor };
+      }
+      setToolGroups((groups) => {
+        const expansion = new Map(groups.sessionKey === sessionKey ? groups.expansion : undefined);
+        expansion.set(id, expanded);
+        return { sessionKey, expansion };
+      });
+    },
+    [paneRef, sessionKey],
+  );
   return {
     totalHeight,
     visibleRows: placements,
@@ -435,6 +472,7 @@ export function useTimelineViewport({
     jumpToLatest,
     navigateToElement,
     setSearchMode,
+    toggleToolGroup,
   };
 }
 export type TimelineViewport = ReturnType<typeof useTimelineViewport>;

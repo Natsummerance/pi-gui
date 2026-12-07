@@ -1,11 +1,4 @@
-/* =============================================================================
- * Conversation transcript — timeline, messages, tool calls, inline diff.
- *
- * Extracted from main.css so the transcript surface owns its own file. Aims for
- * a Codex-style read: a constrained measure column, richer tool/message rows
- * (leading glyph + status pip), designed loading/empty states, and subtle
- * entrance/streaming motion. Only tokens from tokens.css / base.css are used.
- * ========================================================================== */
+/* Conversation reader and the measured, virtualized transcript. */
 
 .timeline {
   display: grid;
@@ -124,15 +117,6 @@
   border-radius: var(--radius-4xl);
   border: 1px solid var(--summary-card-border);
   background: var(--summary-card-bg);
-}
-
-.timeline-item__summary-eyebrow {
-  margin-bottom: 8px;
-  color: var(--summary-eyebrow);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 /* An extension's custom message: its customType over the markdown, like terminal pi's
@@ -946,6 +930,124 @@
   min-height: 0;
 }
 
+.pi-reader__column { position: relative; }
+
+.pi-reader__viewport { container-type: inline-size; }
+
+.pi-reader__find {
+  position: relative;
+  z-index: 2;
+  padding-inline: var(--thread-gutter);
+}
+
+.pi-reader__return {
+  position: absolute;
+  z-index: 3;
+  inset: auto auto 10px 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transform: translateX(-50%);
+  margin: 0;
+  background: var(--surface);
+  color: var(--text-strong);
+  border-color: var(--accent-tint-border);
+  box-shadow: var(--shadow-sm);
+}
+
+.pi-reader__return:hover { border-color: var(--accent); }
+
+.pi-reader__message-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 22px;
+  color: var(--muted-strong);
+  font-size: 12px;
+  font-weight: var(--font-medium);
+}
+
+.pi-reader__author { color: var(--text-strong); font-weight: var(--font-semibold); }
+
+.pi-reader__message-head time {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: var(--font-normal);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pi-reader__message-head--prompt { justify-content: end; }
+
+.pi-reader__prompt .timeline-item__bubble {
+  margin-block-start: 4px;
+  border: 1px solid var(--line);
+  border-radius: 16px 4px 16px 16px;
+  background: var(--surface-muted);
+}
+
+.pi-reader__reply {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.pi-reader__reply-mark,
+.pi-reader__checkpoint-glyph {
+  display: inline-grid;
+  place-items: center;
+  background: var(--accent-tint-bg);
+  color: var(--accent);
+  border-radius: var(--radius-md);
+  width: 28px;
+  height: 28px;
+}
+
+.pi-reader__reply-mark svg { width: 18px; height: 18px; }
+
+.pi-reader__reply-content { min-width: 0; }
+
+.pi-reader__reply-content > .pi-reader__message-head { margin-block: 2px 9px; }
+
+.pi-reader__reply-actions { margin-block-start: 10px; }
+
+.pi-reader__checkpoint {
+  border-radius: var(--radius-lg);
+  background: var(--surface-muted);
+}
+
+.pi-reader__checkpoint .pi-reader__message-head { margin-block-end: 10px; }
+
+.pi-reader__checkpoint-glyph { width: 22px; height: 22px; }
+
+.pi-reader__checkpoint-glyph svg { width: 14px; height: 14px; }
+
+.pi-reader__entry[data-entry-kind="tool"] .timeline-tool {
+  border-inline-start: 2px solid var(--line);
+  padding-inline-start: 10px;
+}
+
+.pi-reader__worklog-copy {
+  display: grid;
+  gap: 3px;
+  padding-block: 3px;
+}
+
+.pi-reader__worklog-copy strong { color: var(--text-strong); }
+
+.pi-reader__worklog-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+@container (max-width: 420px) {
+  .pi-reader__reply { grid-template-columns: 22px minmax(0, 1fr); gap: 8px; }
+  .pi-reader__reply-mark { width: 22px; height: 24px; }
+}
+
 /* ---- Turn changes card -------------------------------------------------- */
 
 .turn-changes {
@@ -1142,4 +1244,121 @@
 
 .timeline-tool__image img {
   object-fit: contain;
+}
+
+.timeline-tool-group,
+.timeline-compaction {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 36px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 4px 10px;
+  background: var(--surface-muted);
+  color: var(--muted-strong);
+  font: inherit;
+  font-size: 12px;
+  text-align: start;
+}
+
+.timeline-tool-group {
+  cursor: pointer;
+  transition: background var(--motion-base), border-color var(--motion-base);
+}
+
+.timeline-tool-group:disabled { cursor: default; }
+
+.timeline-tool-group:not(:disabled):hover,
+.timeline-tool-group[aria-expanded="true"] {
+  background: var(--accent-tint-bg);
+  border-color: var(--accent-tint-border);
+}
+
+.timeline-tool-group:focus-visible,
+.timeline-turn-marker__usage summary:focus-visible {
+  outline: 2px solid var(--focus-ring-border);
+  outline-offset: 2px;
+}
+
+.timeline-tool-group__glyph,
+.timeline-tool-group__chevron,
+.timeline-compaction__glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  color: var(--muted-soft);
+}
+
+.timeline-tool-group__glyph svg,
+.timeline-tool-group__chevron svg,
+.timeline-compaction__glyph svg { width: 14px; height: 14px; }
+
+.timeline-tool-group__chevron {
+  transition: transform var(--motion-base) var(--ease-out);
+  margin-inline-start: auto;
+}
+
+.timeline-tool-group[aria-expanded="true"] .timeline-tool-group__chevron { transform: rotate(90deg); }
+
+.timeline-tool-group__active { color: var(--accent); }
+
+.timeline-tool-group__failed,
+.timeline-compaction--failed { color: var(--error-ink); }
+
+.timeline-compaction { width: fit-content; }
+
+.timeline-compaction--running {
+  background: var(--accent-tint-bg);
+  border-color: var(--accent-tint-border);
+}
+
+.timeline-compaction--running .timeline-compaction__glyph {
+  color: var(--accent);
+  animation: timeline-compaction-pulse 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes timeline-compaction-pulse {
+  from { opacity: 0.45; }
+  to { opacity: 1; }
+}
+
+.timeline-turn-marker__stats {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 12px;
+  max-width: 100%;
+}
+
+.timeline-turn-marker__usage {
+  color: var(--muted-strong);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.timeline-turn-marker__usage summary { cursor: pointer; }
+
+.timeline-turn-marker__usage dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 16px;
+  margin: 6px 0 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+}
+
+.timeline-turn-marker__usage dd { margin: 0; text-align: end; }
+
+@media (prefers-reduced-motion: reduce) {
+  .timeline-tool-group,
+  .timeline-tool-group__chevron { transition: none; }
+  .timeline-compaction--running .timeline-compaction__glyph { animation: none; }
 }

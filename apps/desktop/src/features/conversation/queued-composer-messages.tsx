@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n";
 import type { ComposerAttachment, QueuedComposerMessage } from "../../../contracts/desktop-state";
 import { FileIcon } from "../../ui/icons";
 import { ImageAttachmentThumb } from "./image-attachment-thumb";
@@ -31,6 +32,8 @@ export function QueuedComposerMessages({
   onSteerMessage,
   onCancelEdit,
 }: QueuedComposerMessagesProps) {
+  const { t } = useTranslation();
+
   if (messages.length === 0 && !editingQueuedMessageId) {
     return null;
   }
@@ -39,9 +42,9 @@ export function QueuedComposerMessages({
     <div className="queued-composer-messages" data-testid="queued-composer-messages">
       {editingQueuedMessageId ? (
         <div className="queued-composer-messages__editing" data-testid="queued-composer-editing">
-          <span>Editing queued message</span>
+          <span>{t("local.copy061")}</span>
           <button type="button" onClick={onCancelEdit}>
-            Cancel
+            {t("local.copy055")}
           </button>
         </div>
       ) : null}
@@ -58,14 +61,14 @@ export function QueuedComposerMessages({
             <div className="queued-composer-message__actions">
               {message.mode !== "steer" ? (
                 <button type="button" onClick={() => onSteerMessage(message.id)}>
-                  Steer
+                  {t("local.copy062")}
                 </button>
               ) : null}
               {/* Annotations cannot be reattached, and an origin header must stay intact. */}
               {parseAnnotatedPrompt(message.text) ||
               parseCrossProjectMessage(message.text) ? null : (
                 <button type="button" onClick={() => onEditMessage(message.id)}>
-                  Edit
+                  {t("local.copy063")}
                 </button>
               )}
               <button
@@ -73,7 +76,7 @@ export function QueuedComposerMessages({
                 type="button"
                 onClick={() => onRemoveMessage(message.id)}
               >
-                Delete
+                {t("local.copy064")}
               </button>
             </div>
           </div>

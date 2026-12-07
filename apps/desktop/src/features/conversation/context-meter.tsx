@@ -1,4 +1,5 @@
-import { useEffect, useId, useState } from "react";
+import { useTranslation } from "../../i18n";
+import { useEffect, useId, useRef, useState } from "react";
 import type {
   SessionPlanLimit,
   SessionPromptCache,
@@ -13,14 +14,31 @@ const RING_RADIUS = 6;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 /**
- * Codex-style context ring beside the model picker. Hovering or focusing it
- * opens a card with pi's context, prompt-cache, plan-limit and thread usage.
+ * Preview usage on hover or focus. Clicking pins the card until it is dismissed.
  */
 export function ContextMeter({ usage }: ContextMeterProps) {
-  const [open, setOpen] = useState(false);
+  const { t } = useTranslation();
+
+  const [visibility, setVisibility] = useState<"closed" | "preview" | "pinned">("closed");
+  const meterRef = useRef<HTMLDivElement>(null);
+  const open = visibility !== "closed";
   const cardId = useId();
   const now = useNow(open && hasCountdown(usage));
   const context = usage?.context;
+  useEffect(() => {
+    if (visibility !== "pinned") return;
+    function dismissOutside(event: Event) {
+      if (event.target instanceof Node && !meterRef.current?.contains(event.target)) {
+        setVisibility("closed");
+      }
+    }
+    document.addEventListener("pointerdown", dismissOutside);
+    document.addEventListener("focusin", dismissOutside);
+    return () => {
+      document.removeEventListener("pointerdown", dismissOutside);
+      document.removeEventListener("focusin", dismissOutside);
+    };
+  }, [visibility]);
   if (!usage || !context) return null;
 
   const percent = context.tokens === null ? null : (context.tokens / context.contextWindow) * 100;
@@ -28,25 +46,32 @@ export function ContextMeter({ usage }: ContextMeterProps) {
     percent === null ? "unknown" : percent > 90 ? "danger" : percent > 70 ? "warning" : "normal";
   const label =
     percent === null
-      ? "Context window: usage unknown until the next reply"
-      : `Context window: ${formatPercent(percent)} used`;
+      ? t("context.unknownLabel")
+      : t("context.usedLabel", { percent: formatPercent(percent) });
 
   return (
     <div
       className="context-meter"
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
+      ref={meterRef}
+      onMouseEnter={() => setVisibility((value) => (value === "pinned" ? value : "preview"))}
+      onMouseLeave={() => setVisibility((value) => (value === "pinned" ? value : "closed"))}
     >
       <button
         type="button"
         className="context-meter__ring"
         data-tone={tone}
         aria-label={label}
+        aria-expanded={open}
+        aria-controls={open ? cardId : undefined}
         aria-describedby={open ? cardId : undefined}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
+        onFocus={() => setVisibility((value) => (value === "pinned" ? value : "preview"))}
+        onBlur={() => setVisibility((value) => (value === "pinned" ? value : "closed"))}
+        onClick={() => setVisibility((value) => (value === "pinned" ? "closed" : "pinned"))}
         onKeyDown={(event) => {
-          if (event.key === "Escape") setOpen(false);
+          if (event.key !== "Escape" || !open) return;
+          event.preventDefault();
+          event.stopPropagation();
+          setVisibility("closed");
         }}
       >
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
@@ -62,40 +87,53 @@ export function ContextMeter({ usage }: ContextMeterProps) {
         </svg>
       </button>
       {open ? (
-        <div className="context-meter__card" id={cardId} role="tooltip">
+        <div className="context-meter__card" id={cardId}>
           <section className="context-meter__section">
-            <h3 className="context-meter__heading">Context window</h3>
+            <h3 className="context-meter__heading">{t("local.copy031")}</h3>
             <p className="context-meter__headline">
               {context.tokens === null || percent === null
-                ? `Unknown until the next reply · ${formatTokens(context.contextWindow)} window`
-                : `${formatPercent(percent)} used · ${formatTokens(context.tokens)} / ${formatTokens(context.contextWindow)} tokens`}
+                ? t("context.unknownWindow", { window: formatTokens(context.contextWindow) })
+                : t("context.usedWindow", {
+                    percent: formatPercent(percent),
+                    used: formatTokens(context.tokens),
+                    window: formatTokens(context.contextWindow),
+                  })}
             </p>
             <p className="context-meter__note">
               {context.compactAtTokens === undefined
-                ? "Automatic compaction is off"
-                : `Compacts automatically at ${formatPercent((context.compactAtTokens / context.contextWindow) * 100)}`}
+                ? t("context.compactionOff")
+                : t("context.compactionAt", {
+                    percent: formatPercent((context.compactAtTokens / context.contextWindow) * 100),
+                  })}
             </p>
           </section>
           <section className="context-meter__section">
-            <h3 className="context-meter__heading">Prompt cache</h3>
+            <h3 className="context-meter__heading">{t("local.copy032")}</h3>
             {usage.lastTurn ? (
               <Row
-                label="Last turn"
-                value={`${formatPercent(cacheHitPercent(usage.lastTurn))} cached`}
+                label={t("local.copy033")}
+                value={t("context.cached", {
+                  percent: formatPercent(cacheHitPercent(usage.lastTurn)),
+                })}
               />
             ) : null}
             <CacheRow cache={usage.cache} now={now} />
           </section>
           {usage.planLimits && usage.planLimits.limits.length > 0 ? (
             <section className="context-meter__section">
-              <h3 className="context-meter__heading">Plan limits</h3>
+              <h3 className="context-meter__heading">{t("local.copy034")}</h3>
               {usage.planLimits.limits.map((limit) => (
                 <Row
                   key={limit.windowMinutes}
-                  label={`${formatPercent(limit.usedPercent)} of ${windowLabel(limit)} limit`}
+                  label={t("context.planUsed", {
+                    percent: formatPercent(limit.usedPercent),
+                    window: windowLabel(limit, t),
+                  })}
                   value={
                     limit.resetsAt
-                      ? `resets in ${formatDuration(Date.parse(limit.resetsAt) - now)}`
+                      ? t("context.resetsIn", {
+                          duration: formatDuration(Date.parse(limit.resetsAt) - now, t),
+                        })
                       : ""
                   }
                 />
@@ -103,18 +141,20 @@ export function ContextMeter({ usage }: ContextMeterProps) {
             </section>
           ) : null}
           <section className="context-meter__section">
-            <h3 className="context-meter__heading">This thread</h3>
+            <h3 className="context-meter__heading">{t("local.copy035")}</h3>
             <Row
-              label="Input / Output"
+              label={t("local.copy036")}
               value={`${formatTokens(usage.totals.input)} / ${formatTokens(usage.totals.output)}`}
             />
             <Row
-              label="Cache read / write"
+              label={t("local.copy037")}
               value={`${formatTokens(usage.totals.cacheRead)} / ${formatTokens(usage.totals.cacheWrite)}`}
             />
             <Row
-              label="Cost"
-              value={usage.subscription ? "Subscription" : `$${usage.totals.cost.toFixed(2)}`}
+              label={t("local.copy038")}
+              value={
+                usage.subscription ? t("context.subscription") : `$${usage.totals.cost.toFixed(2)}`
+              }
             />
           </section>
         </div>
@@ -133,22 +173,29 @@ function Row({ label, value }: { readonly label: string; readonly value: string 
 }
 
 function CacheRow({ cache, now }: { readonly cache: SessionPromptCache; readonly now: number }) {
+  const { t } = useTranslation();
+
   const nextRefreshIn = cache.nextRefreshAt ? Date.parse(cache.nextRefreshAt) - now : 0;
   if (nextRefreshIn > 0) {
-    return <Row label="Kept warm" value={`next refresh in ${formatCountdown(nextRefreshIn)}`} />;
+    return (
+      <Row
+        label={t("local.copy039")}
+        value={t("context.nextRefresh", { duration: formatCountdown(nextRefreshIn) })}
+      />
+    );
   }
   if (!cache.expiresAt) {
     return cache.lifetimeSeconds === undefined ? (
-      <Row label="Expiry" value="not reported by this model" />
+      <Row label={t("local.copy040")} value={t("context.cacheUnreported")} />
     ) : (
-      <Row label="Expiry" value="nothing cached for this model yet" />
+      <Row label={t("local.copy040")} value={t("context.cacheEmpty")} />
     );
   }
   const expiresIn = Date.parse(cache.expiresAt) - now;
   return expiresIn > 0 ? (
-    <Row label="Expires in" value={formatCountdown(expiresIn)} />
+    <Row label={t("local.copy041")} value={formatCountdown(expiresIn)} />
   ) : (
-    <Row label="Expiry" value="expired, next turn rewrites it" />
+    <Row label={t("local.copy040")} value={t("context.cacheExpired")} />
   );
 }
 
@@ -178,11 +225,14 @@ function cacheHitPercent(turn: NonNullable<SessionUsageSnapshot["lastTurn"]>): n
   return prompt > 0 ? (turn.cacheRead / prompt) * 100 : 0;
 }
 
-function windowLabel(limit: SessionPlanLimit): string {
-  if (limit.windowMinutes === 7 * 24 * 60) return "weekly";
-  if (limit.windowMinutes === 24 * 60) return "daily";
-  if (limit.windowMinutes % 60 === 0) return `${limit.windowMinutes / 60}-hour`;
-  return `${limit.windowMinutes}-minute`;
+type Translate = ReturnType<typeof useTranslation>["t"];
+
+function windowLabel(limit: SessionPlanLimit, t: Translate): string {
+  if (limit.windowMinutes === 7 * 24 * 60) return t("context.weekly");
+  if (limit.windowMinutes === 24 * 60) return t("context.daily");
+  if (limit.windowMinutes % 60 === 0)
+    return t("context.hours", { count: limit.windowMinutes / 60 });
+  return t("context.minutes", { count: limit.windowMinutes });
 }
 
 function formatTokens(count: number): string {
@@ -210,12 +260,12 @@ function formatCountdown(ms: number): string {
 }
 
 /** Coarse "1 d 16 h" / "2 hr 57 min" for plan-limit resets, like Claude's hover. */
-function formatDuration(ms: number): string {
+function formatDuration(ms: number, t: Translate): string {
   const totalMinutes = Math.max(0, Math.round(ms / 60_000));
   const days = Math.floor(totalMinutes / (24 * 60));
   const hours = Math.floor((totalMinutes % (24 * 60)) / 60);
   const minutes = totalMinutes % 60;
-  if (days > 0) return `${days} d ${hours} h`;
-  if (hours > 0) return `${hours} hr ${minutes} min`;
-  return `${minutes} min`;
+  if (days > 0) return t("context.dayHours", { days, hours });
+  if (hours > 0) return t("context.hourMinutes", { hours, minutes });
+  return t("context.durationMinutes", { minutes });
 }

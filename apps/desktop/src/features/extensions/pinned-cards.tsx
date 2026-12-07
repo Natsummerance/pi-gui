@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n";
 import { useCallback, useMemo, useState } from "react";
 import type { SessionTranscriptPin } from "@pi-gui/session-driver";
 import type { TranscriptMessage } from "../../../contracts/timeline-types";
@@ -70,6 +71,8 @@ export function PinnedCards({
   readonly onDismiss: (pin: PinnedCard) => void;
   readonly onAction: RunExtensionAction;
 }) {
+  const { t } = useTranslation();
+
   if (pins.length === 0) return null;
   return (
     <div className="pinned-cards" data-testid="pinned-cards">
@@ -101,7 +104,7 @@ export function PinnedCards({
                   aria-label={`Hide ${pin.card.title}`}
                   className="pinned-card__control icon-button"
                   data-testid="pinned-card-dismiss"
-                  title="Hide until it changes"
+                  title={t("local.copy120")}
                   type="button"
                   onClick={(event) => focusComposerAfter(event.currentTarget, () => onDismiss(pin))}
                 >

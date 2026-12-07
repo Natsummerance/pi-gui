@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n";
 import {
   memo,
   useCallback,
@@ -5,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ReactNode,
   type RefObject,
 } from "react";
 import type {
@@ -76,6 +78,8 @@ export function ConversationTimeline({
   annotations,
   platform,
 }: ConversationTimelineProps) {
+  const { t } = useTranslation();
+
   const surfaceRef = useRef<HTMLDivElement | null>(null);
   const annotationSelection = useAnnotationSelection({
     paneRef: surfaceRef,
@@ -123,22 +127,24 @@ export function ConversationTimeline({
   }, [transcript]);
   return (
     <ExtensionToolLabelsContext.Provider value={extensionToolLabels}>
-      <div className="timeline-surface" ref={surfaceRef}>
-        <div className="timeline-column">
+      <section className="timeline-surface pi-reader" ref={surfaceRef} aria-label={t("reader.conversation")}>
+        <div className="timeline-column pi-reader__column">
           {threadSearch.isOpen ? (
-            <ThreadSearchBar
-              query={threadSearch.query}
-              matchCount={threadSearch.matchCount}
-              activeIndex={threadSearch.activeIndex}
-              inputRef={threadSearch.inputRef}
-              onSearch={threadSearch.search}
-              onNext={() => threadSearch.goToMatch(1)}
-              onPrev={() => threadSearch.goToMatch(-1)}
-              onClose={threadSearch.close}
-            />
+            <header className="pi-reader__find">
+              <ThreadSearchBar
+                query={threadSearch.query}
+                matchCount={threadSearch.matchCount}
+                activeIndex={threadSearch.activeIndex}
+                inputRef={threadSearch.inputRef}
+                onSearch={threadSearch.search}
+                onNext={() => threadSearch.goToMatch(1)}
+                onPrev={() => threadSearch.goToMatch(-1)}
+                onClose={threadSearch.close}
+              />
+            </header>
           ) : null}
           <div
-            className="timeline-pane timeline-pane--thread"
+            className="timeline-pane timeline-pane--thread pi-reader__viewport"
             data-testid="timeline-pane"
             ref={viewport.attachPane}
             tabIndex={0}
@@ -154,7 +160,7 @@ export function ConversationTimeline({
               <div className="timeline" data-testid="transcript">
                 <TranscriptSkeleton />
               </div>
-            ) : transcript.length === 0 && !running ? (
+            ) : transcript.length === 0 && !running && viewport.visibleRows.length === 0 ? (
               <div className="timeline" data-testid="transcript">
                 <TranscriptEmptyState />
               </div>
@@ -170,11 +176,13 @@ export function ConversationTimeline({
                     item={item}
                     offset={top - rowBottom(rows[index - 1])}
                     height={height}
-                    className="timeline__virtual-row"
+                    className="timeline__virtual-row pi-reader__entry"
                     onHeightChange={viewport.measureRow}
                     generation={viewport.layoutGeneration}
                     expandedToolCallIds={expandedToolCallIds}
                     onToggleToolCall={toggleToolCall}
+                    onToggleToolGroup={viewport.toggleToolGroup}
+                    onNavigateHeading={viewport.navigateToElement}
                     onViewFileInDiff={onViewFileInDiff}
                     onOpenTurnChange={onOpenTurnChange}
                     sourceMessageIndex={renderedMessageIndexById.get(item.id)}
@@ -197,25 +205,29 @@ export function ConversationTimeline({
                 ))}
               </div>
             )}
-            {!transcriptFailed && viewport.showJumpToLatest ? (
-              <button
-                className="timeline-jump"
-                data-testid="timeline-jump"
-                type="button"
-                onClick={viewport.jumpToLatest}
-              >
-                New activity below
-              </button>
-            ) : null}
           </div>
+          {!transcriptFailed && viewport.showJumpToLatest ? (
+            <ReaderJump onClick={viewport.jumpToLatest}>{t("local.copy042")}</ReaderJump>
+          ) : null}
         </div>
         {annotationSelection.layer}
-      </div>
+      </section>
     </ExtensionToolLabelsContext.Provider>
   );
 }
 
+function ReaderJump({ children, onClick }: { readonly children: ReactNode; readonly onClick: () => void }) {
+  return (
+    <button className="timeline-jump pi-reader__return" data-testid="timeline-jump" type="button" onClick={onClick}>
+      <span aria-hidden="true">↓</span>
+      <span>{children}</span>
+    </button>
+  );
+}
+
 function TranscriptSkeleton() {
+  const { t } = useTranslation();
+
   return (
     <div className="transcript-skeleton" data-testid="transcript-skeleton" aria-hidden="true">
       <div className="transcript-skeleton__row transcript-skeleton__row--user">
@@ -233,7 +245,7 @@ function TranscriptSkeleton() {
         <span className="skeleton-line" style={{ width: "80%" }} />
         <span className="skeleton-line" style={{ width: "72%" }} />
       </div>
-      <span className="sr-only">Loading transcript…</span>
+      <span className="sr-only">{t("local.copy043")}</span>
     </div>
   );
 }
@@ -245,10 +257,12 @@ function TranscriptHydrateError({
   readonly retrying: boolean;
   readonly onRetry?: () => void;
 }) {
+  const { t } = useTranslation();
+
   return (
     <div className="transcript-hydrate-error" data-testid="transcript-hydrate-error">
-      <h2>Couldn't load this thread</h2>
-      <p>The selected conversation couldn't be restored. Retry to try again.</p>
+      <h2>{t("local.copy044")}</h2>
+      <p>{t("local.copy045")}</p>
       <div className="transcript-hydrate-error__actions">
         <button
           className="button button--primary"
@@ -257,7 +271,7 @@ function TranscriptHydrateError({
           disabled={retrying || !onRetry}
           onClick={onRetry}
         >
-          {retrying ? "Retrying…" : "Retry"}
+          {retrying ? "Retrying…" : t("local.copy193")}
         </button>
       </div>
     </div>
@@ -265,13 +279,15 @@ function TranscriptHydrateError({
 }
 
 function TranscriptEmptyState() {
+  const { t } = useTranslation();
+
   return (
     <div className="transcript-empty" data-testid="transcript-empty">
       <span className="transcript-empty__glyph" aria-hidden="true">
         <SparkIcon />
       </span>
-      <p className="transcript-empty__title">Start the conversation</p>
-      <p className="transcript-empty__hint">Send a prompt below to begin this session.</p>
+      <p className="transcript-empty__title">{t("local.copy046")}</p>
+      <p className="transcript-empty__hint">{t("local.copy047")}</p>
     </div>
   );
 }
@@ -286,6 +302,8 @@ interface MeasuredTimelineItemProps {
   readonly generation: number;
   readonly expandedToolCallIds: ReadonlySet<string>;
   readonly onToggleToolCall: (callId: string) => void;
+  readonly onToggleToolGroup: (id: string, expanded: boolean) => void;
+  readonly onNavigateHeading: (element: HTMLElement) => void;
   readonly onViewFileInDiff?: (path: string) => void;
   readonly onOpenTurnChange?: OpenTurnChange;
   readonly sourceMessageIndex?: number;
@@ -307,6 +325,8 @@ function MeasuredTimelineItemBase({
   generation,
   expandedToolCallIds,
   onToggleToolCall,
+  onToggleToolGroup,
+  onNavigateHeading,
   onViewFileInDiff,
   onOpenTurnChange,
   sourceMessageIndex,
@@ -347,6 +367,7 @@ function MeasuredTimelineItemBase({
     <div
       className={className}
       data-message-id={item.id}
+      data-entry-kind={item.kind}
       data-source-message-id={item.kind === "message" ? item.sourceMessageId : undefined}
       style={{ marginTop: offset, height }}
     >
@@ -355,6 +376,8 @@ function MeasuredTimelineItemBase({
           item={item}
           expandedToolCallIds={expandedToolCallIds}
           onToggleToolCall={onToggleToolCall}
+          onToggleToolGroup={onToggleToolGroup}
+          onNavigateHeading={onNavigateHeading}
           onViewFileInDiff={onViewFileInDiff}
           onOpenTurnChange={onOpenTurnChange}
           sourceMessageIndex={sourceMessageIndex}
@@ -387,6 +410,7 @@ function isSameDisplayItem(a: DisplayTimelineItem, b: DisplayTimelineItem): bool
     return (
       a.role === b.role &&
       a.text === b.text &&
+      a.createdAt === b.createdAt &&
       a.attachments === b.attachments &&
       a.sourceMessageId === b.sourceMessageId
     );
@@ -413,7 +437,20 @@ function isSameDisplayItem(a: DisplayTimelineItem, b: DisplayTimelineItem): bool
     return a.label === b.label && a.metadata === b.metadata && a.presentation === b.presentation;
   }
   if (a.kind === "turn-marker" && b.kind === "turn-marker") {
-    return a.durationMs === b.durationMs;
+    return (
+      a.durationMs === b.durationMs &&
+      a.tokens?.input === b.tokens?.input &&
+      a.tokens?.output === b.tokens?.output &&
+      a.tokens?.cacheRead === b.tokens?.cacheRead &&
+      a.tokens?.cacheWrite === b.tokens?.cacheWrite
+    );
+  }
+  if (a.kind === "tool-group" && b.kind === "tool-group") {
+    return a.count === b.count && a.running === b.running && a.failed === b.failed &&
+      a.expanded === b.expanded && a.forcedOpen === b.forcedOpen;
+  }
+  if (a.kind === "compaction-notice" && b.kind === "compaction-notice") {
+    return a.state === b.state;
   }
   if (a.kind === "working" && b.kind === "working") {
     // The line ticks its own elapsed time, so only a new run start redraws it.
@@ -446,6 +483,8 @@ function areMeasuredTimelineItemPropsEqual(
     prev.onHeightChange === next.onHeightChange &&
     prev.expandedToolCallIds === next.expandedToolCallIds &&
     prev.onToggleToolCall === next.onToggleToolCall &&
+    prev.onToggleToolGroup === next.onToggleToolGroup &&
+    prev.onNavigateHeading === next.onNavigateHeading &&
     prev.onViewFileInDiff === next.onViewFileInDiff &&
     prev.onOpenTurnChange === next.onOpenTurnChange &&
     prev.sourceMessageIndex === next.sourceMessageIndex &&

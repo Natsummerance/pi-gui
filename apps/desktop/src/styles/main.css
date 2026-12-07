@@ -799,7 +799,7 @@
 
 .composer__surface {
   position: relative;
-  border-radius: var(--radius-composer);
+  border-radius: var(--radius-3xl);
   padding: 12px;
   border: 1px solid var(--line);
   background: var(--surface);
@@ -915,6 +915,10 @@
   font-size: var(--text-base);
   min-height: 24px;
   max-height: 220px;
+}
+
+.composer textarea::placeholder {
+  color: var(--muted);
 }
 
 .composer textarea:focus-visible {
@@ -1064,6 +1068,20 @@
   color: var(--muted-strong);
   border: 1px solid transparent;
   background: transparent;
+}
+
+.composer__actions .composer__stop {
+  width: 32px;
+  height: 32px;
+  border-color: var(--danger-tint-border);
+  border-radius: var(--radius-md);
+  background: var(--danger-tint-bg);
+  color: var(--error-ink);
+}
+
+.composer__actions .composer__stop:hover:not(:disabled) {
+  border-color: var(--error-ink);
+  background: color-mix(in srgb, var(--error) 16%, var(--surface));
 }
 
 .composer__actions .button--cta-icon {
@@ -2499,6 +2517,28 @@
   text-decoration: underline;
   text-decoration-color: var(--border-heavy);
   text-underline-offset: 3px;
+}
+
+.resource-row__prepare {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  color: var(--muted-strong);
+}
+
+.resource-row__prepare:hover,
+.resource-detail__token--prepare:hover {
+  border-color: var(--accent-tint-border);
+  background: var(--accent-tint-bg);
+}
+
+.resource-detail__token--prepare {
+  cursor: pointer;
+}
+
+.resource-detail__token--prepare span {
+  margin-inline-start: 6px;
+  font-family: var(--font-ui);
 }
 
 .resource-row__icon {

@@ -162,7 +162,7 @@ export function useNewThreadController(params: UseNewThreadControllerParams) {
   const surfaceGenerationRef = useRef(0);
   const startingGenerationRef = useRef<number | undefined>(undefined);
   const resetSurface = useCallback(
-    (workspaceId?: string) => {
+    (workspaceId?: string, initialPrompt = "") => {
       surfaceGenerationRef.current += 1;
       const nextWorkspaceId =
         (workspaceId &&
@@ -175,7 +175,7 @@ export function useNewThreadController(params: UseNewThreadControllerParams) {
         setRootWorkspaceId(nextWorkspaceId);
       }
       setEnvironment("local");
-      setPrompt("");
+      setPrompt(initialPrompt);
       setAttachments([]);
       setProvider(undefined);
       setModelId(undefined);
@@ -187,11 +187,11 @@ export function useNewThreadController(params: UseNewThreadControllerParams) {
   );
 
   const openSurface = useCallback(
-    (workspaceId?: string) => {
+    (workspaceId?: string, initialPrompt?: string) => {
       // Save the outgoing conversation before the new-thread flow can change its selection.
       flushComposerDraft();
       setPendingWorkspaceId("");
-      resetSurface(workspaceId);
+      resetSurface(workspaceId, initialPrompt);
       openedInAppRef.current = true;
       if (api) {
         void updateSnapshot(setSnapshot, () => api.setActiveView("new-thread")).catch(
@@ -220,6 +220,7 @@ export function useNewThreadController(params: UseNewThreadControllerParams) {
     setComposerDraft: updatePrompt,
     selectedRuntime: runtime,
     selectedModelRuntime: runtime,
+    selectedModel: { provider: resolvedProvider, modelId: resolvedModelId },
     sessionCommands: [],
     commandCompatibility: [],
     selectedSessionKey: `new-thread:${workspace?.id ?? ""}`,

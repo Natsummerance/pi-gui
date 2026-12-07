@@ -99,3 +99,61 @@ await test("the queue recovers once malformed saved data is repaired externally"
     assert.deepEqual(await store.list(), [endpoint]);
   });
 });
+
+await test("editing a managed endpoint retains advanced model settings and honors removals", async () => {
+  await withStore(async (store, path) => {
+    const advanced = {
+      id: "test-model",
+      name: "Local quality model",
+      contextWindow: 262144,
+      maxTokens: 8192,
+      reasoning: true,
+      input: ["text", "image"],
+      samplingParams: { temperature: 1, top_p: 0.95 },
+      compat: { thinkingFormat: "qwen-chat-template" },
+    };
+    await writeFile(
+      path,
+      JSON.stringify({
+        providers: {
+          "local-endpoint": {
+            api: "openai-completions",
+            baseUrl: endpoint.baseUrl,
+            apiKey: "synthetic-old-key",
+            authHeader: true,
+            piGuiCustomEndpoint: true,
+            models: [advanced, { id: "removed-model" }],
+          },
+        },
+      }),
+    );
+    await store.set({
+      ...endpoint,
+      baseUrl: "http://127.0.0.1:8007/v1",
+      apiKey: "synthetic-new-key",
+      models: [{ id: "test-model", contextWindow: 524288 }],
+    });
+    const edited = JSON.parse(await readFile(path, "utf8")) as {
+      providers: Record<
+        string,
+        {
+          baseUrl: string;
+          apiKey: string;
+          authHeader: boolean;
+          models: Record<string, unknown>[];
+        }
+      >;
+    };
+    const provider = edited.providers["local-endpoint"];
+    assert.equal(provider.baseUrl, "http://127.0.0.1:8007/v1");
+    assert.equal(provider.apiKey, "synthetic-new-key");
+    assert.equal(provider.authHeader, true);
+    assert.deepEqual(provider.models, [{ ...advanced, contextWindow: 524288 }]);
+    await store.set({ ...endpoint, apiKey: "" });
+    const cleared = JSON.parse(await readFile(path, "utf8")) as typeof edited;
+    assert.equal(cleared.providers["local-endpoint"].apiKey, "unused");
+    assert.deepEqual(cleared.providers["local-endpoint"].models, [
+      Object.fromEntries(Object.entries(advanced).filter(([key]) => key !== "contextWindow")),
+    ]);
+  });
+});

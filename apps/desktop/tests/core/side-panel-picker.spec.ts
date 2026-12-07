@@ -25,7 +25,7 @@ test("one icon and keyboard shortcuts toggle the selected workspace tool", async
     const toggle = window.getByRole("button", { name: "Toggle side panel" });
     await expect(toggle).toHaveCount(1);
     await expect(toggle).toBeVisible();
-    await expect(toggle).toHaveText("");
+    await expect(toggle).toHaveAttribute("aria-controls", "task-workbench");
     await toggle.click();
     const chooser = window.getByTestId("workbench-chooser");
     if (!(await chooser.isVisible())) await window.getByTestId("workbench-add-tab").click();

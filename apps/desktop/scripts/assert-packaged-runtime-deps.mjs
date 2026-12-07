@@ -105,7 +105,11 @@ const notificationHelperPath =
     : undefined;
 const pnpmBinary = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
 const piCodingAgentPackageName = "@earendil-works/pi-coding-agent";
-const requiredPiCodingAgentVersion = "1.4.0";
+const desktopManifest = JSON.parse(readFileSync(path.join(desktopDir, "package.json"), "utf8"));
+const requiredPiCodingAgentVersion = desktopManifest.dependencies[piCodingAgentPackageName];
+if (!semver.valid(requiredPiCodingAgentVersion)) {
+  throw new Error(`The desktop must pin an exact ${piCodingAgentPackageName} version.`);
+}
 const modelChecks = [
   ...["openai", "openai-codex", "github-copilot"].flatMap((provider) =>
     ["sol", "luna"].map((variant) => ({

@@ -6,7 +6,7 @@ export function titleCase(value: string): string {
     .join(" ");
 }
 
-export function formatRelativeTime(value: string): string {
+export function formatRelativeTime(value: string, locale?: string): string {
   if (!value) {
     return "";
   }
@@ -18,6 +18,18 @@ export function formatRelativeTime(value: string): string {
 
   const diffMs = Date.now() - timestamp;
   const diffMinutes = Math.max(0, Math.floor(diffMs / 60000));
+  if (locale === "zh-CN") {
+    const relative = new Intl.RelativeTimeFormat(locale, { numeric: "auto", style: "short" });
+    if (diffMinutes < 1) return relative.format(0, "second");
+    if (diffMinutes < 60) return relative.format(-diffMinutes, "minute");
+    const hours = Math.floor(diffMinutes / 60);
+    if (hours < 24) return relative.format(-hours, "hour");
+    const days = Math.floor(hours / 24);
+    if (days < 7) return relative.format(-days, "day");
+    if (days < 30) return relative.format(-Math.floor(days / 7), "week");
+    if (days < 365) return relative.format(-Math.floor(days / 30), "month");
+    return relative.format(-Math.floor(days / 365), "year");
+  }
   if (diffMinutes < 1) return "now";
   if (diffMinutes < 60) return `${diffMinutes}m`;
   const diffHours = Math.floor(diffMinutes / 60);

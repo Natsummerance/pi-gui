@@ -20,6 +20,7 @@ import type {
   SessionTranscriptCard,
   SessionTranscriptCustomMessage,
   SessionTranscriptItem,
+  SessionTranscriptModelUsage,
   SessionTranscriptPin,
   SessionRunOutcome,
   SessionUsageSnapshot,
@@ -40,6 +41,7 @@ export interface SnapshotSource {
   readonly workspace: WorkspaceRef;
   readonly title: string;
   readonly status: SessionStatus;
+  readonly compactionState?: "running" | "completed" | "failed" | "cancelled";
   readonly updatedAt: string;
   readonly archivedAt: string | undefined;
   readonly preview: string | undefined;
@@ -127,6 +129,7 @@ export function buildSnapshot(source: SnapshotSource): SessionSnapshot {
     workspace: { ...source.workspace },
     title: source.title.trim() || deriveWorkspaceTitle(source.workspace),
     status: source.status,
+    ...(source.compactionState ? { compactionState: source.compactionState } : {}),
     updatedAt: source.updatedAt,
     ...(source.archivedAt !== undefined ? { archivedAt: source.archivedAt } : {}),
     ...(source.preview !== undefined ? { preview: source.preview } : {}),
@@ -441,6 +444,12 @@ function transcriptFromSources(
     }
 
     if (role === "assistant") {
+      const usage = modelUsageItem(
+        message,
+        typeof message.id === "string" ? message.id : `assistant-${index}`,
+        createdAt,
+      );
+      if (usage) transcript.push(usage);
       appendToolCalls(transcript, toolIndexByCallId, message, createdAt);
     }
   }
@@ -655,6 +664,42 @@ function messageCreatedAt(message: Record<string, unknown>, fallback: string): s
     return new Date(message.timestamp).toISOString();
   }
   return fallback;
+}
+
+export function modelUsageItem(
+  message: Record<string, unknown>,
+  id: string,
+  createdAt: string,
+): SessionTranscriptModelUsage | undefined {
+  const usage = isRecord(message.usage) ? message.usage : {};
+  const count = (value: unknown) =>
+    typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
+  const input = count(usage.input);
+  const output = count(usage.output);
+  const cacheRead = count(usage.cacheRead);
+  const cacheWrite = count(usage.cacheWrite);
+  const tokens =
+    input !== undefined &&
+    output !== undefined &&
+    cacheRead !== undefined &&
+    cacheWrite !== undefined &&
+    input + output + cacheRead + cacheWrite > 0
+      ? { input, output, cacheRead, cacheWrite }
+      : undefined;
+  const durationMs =
+    typeof message.durationMs === "number" &&
+    Number.isFinite(message.durationMs) &&
+    message.durationMs >= 0
+      ? message.durationMs
+      : undefined;
+  if (!tokens && durationMs === undefined) return undefined;
+  return {
+    kind: "model-usage",
+    id: `model-usage:${id}`,
+    createdAt,
+    ...(tokens ? { tokens } : {}),
+    ...(durationMs !== undefined ? { durationMs } : {}),
+  };
 }
 
 function appendToolCalls(

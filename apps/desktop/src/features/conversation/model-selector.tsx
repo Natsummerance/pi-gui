@@ -1,3 +1,5 @@
+import { displayUiText } from "../../i18n/display-copy";
+import { useTranslation } from "../../i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { RuntimeSnapshot } from "@pi-gui/session-driver/runtime-types";
 import {
@@ -38,11 +40,25 @@ export function ModelSelector({
   onSetModel,
   onSetThinking,
 }: ModelSelectorProps) {
+  const { t } = useTranslation();
+
   const [open, setOpen] = useState<OpenDropdown>("none");
   const [modelFilter, setModelFilter] = useState("");
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   const modelOptions = useMemo(() => buildModelOptions(runtime), [runtime]);
+  const selectedModel = runtime?.models.find(
+    (model) => model.providerId === provider && model.modelId === modelId,
+  );
+  const thinkingOptions = THINKING_OPTIONS.filter(
+    (option) => !selectedModel?.thinkingLevels || selectedModel.thinkingLevels.includes(option.value),
+  );
+  const levels = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
+  const requestedIndex = levels.indexOf(thinkingLevel ?? "");
+  const displayedThinking = !thinkingLevel || !selectedModel?.thinkingLevels || selectedModel.thinkingLevels.includes(thinkingLevel)
+    ? thinkingLevel
+    : (levels.slice(Math.max(0, requestedIndex)).find(level => selectedModel.thinkingLevels?.includes(level))
+      ?? [...levels].reverse().find(level => selectedModel.thinkingLevels?.includes(level)));
   const filteredModels = useMemo(() => {
     if (!modelFilter) return modelOptions;
     const q = modelFilter.toLowerCase();
@@ -60,7 +76,7 @@ export function ModelSelector({
   const shouldRenderModelControl = hasModelControl || showEmptyModelControl;
   const modelBadgeLabel =
     provider && modelId
-      ? `${provider}:${modelId}`
+      ? (selectedModel?.label ?? modelId)
       : hasAvailableModelOptions
         ? unselectedModelLabel
         : emptyModelLabel;
@@ -103,11 +119,12 @@ export function ModelSelector({
         <span className="model-selector__anchor">
           <button
             className="model-selector__badge"
+            data-local-tutorial="model"
             type="button"
             disabled={disabled}
             onClick={() => setOpen(open === "model" ? "none" : "model")}
           >
-            {modelBadgeLabel}
+            {displayUiText(t, modelBadgeLabel)}
           </button>
           {open === "model" ? (
             <div
@@ -117,7 +134,7 @@ export function ModelSelector({
               <div className="model-selector__filter">
                 <input
                   className="model-selector__filter-input"
-                  placeholder="Filter models..."
+                  placeholder={t("local.copy057")}
                   value={modelFilter}
                   onChange={(e) => setModelFilter(e.target.value)}
                   autoFocus
@@ -140,9 +157,13 @@ export function ModelSelector({
                           setOpen("none");
                         }}
                       >
-                        <span className="model-selector__item-label">{option.label}</span>
+                        <span className="model-selector__item-label">
+                          {displayUiText(t, runtime?.models.find(
+                            (model) => model.providerId === option.providerId && model.modelId === option.modelId,
+                          )?.label ?? option.label)}
+                        </span>
                         {isActive ? (
-                          <span className="model-selector__item-meta">active</span>
+                          <span className="model-selector__item-meta">{t("local.copy058")}</span>
                         ) : null}
                       </button>
                     );
@@ -152,10 +173,10 @@ export function ModelSelector({
               {groupedModels.length === 0 ? (
                 <>
                   <div className="model-selector__group-title">
-                    {noMatchingModels ? "No matching models" : emptyModelTitle}
+                    {noMatchingModels ? t("local.copy241") : emptyModelTitle}
                   </div>
                   {noMatchingModels ? (
-                    <div className="model-selector__empty">Try a different filter.</div>
+                    <div className="model-selector__empty">{t("local.copy059")}</div>
                   ) : null}
                 </>
               ) : null}
@@ -170,19 +191,23 @@ export function ModelSelector({
             type="button"
             disabled={disabled}
             onClick={() => setOpen(open === "thinking" ? "none" : "thinking")}
+            data-local-tutorial="thinking"
+            data-thinking-level={displayedThinking}
           >
-            {thinkingLevel}
+            {displayUiText(t, displayedThinking ?? thinkingLevel)}
           </button>
           {open === "thinking" ? (
             <div
               className={`model-selector__dropdown ${dropdownPlacement === "below" ? "model-selector__dropdown--below" : ""}`}
               onWheel={(event) => event.stopPropagation()}
             >
-              <div className="model-selector__group-title">Thinking Level</div>
-              {THINKING_OPTIONS.map((option) => {
-                const isActive = option.value === thinkingLevel;
+              <div className="model-selector__group-title">{t("local.copy060")}</div>
+              {thinkingOptions.map((option) => {
+                const isActive = option.value === displayedThinking;
                 return (
                   <button
+                        data-thinking-level={option.value}
+                        aria-pressed={isActive}
                     className={`model-selector__item${isActive ? " model-selector__item--active" : ""}`}
                     key={option.value}
                     type="button"
@@ -193,8 +218,12 @@ export function ModelSelector({
                       setOpen("none");
                     }}
                   >
-                    <span className="model-selector__item-label">{option.label}</span>
-                    <span className="model-selector__item-meta">{option.description}</span>
+                    <span className="model-selector__item-label">
+                      {displayUiText(t, option.label)}
+                    </span>
+                    <span className="model-selector__item-meta">
+                      {displayUiText(t, option.description)}
+                    </span>
                   </button>
                 );
               })}
@@ -214,11 +243,12 @@ interface ModelGroup {
 function groupByProvider(options: readonly ComposerModelOption[]): readonly ModelGroup[] {
   const groups = new Map<string, ComposerModelOption[]>();
   for (const option of options) {
-    const existing = groups.get(option.providerId);
+    const name = option.providerName ?? option.providerId;
+    const existing = groups.get(name);
     if (existing) {
       existing.push(option);
     } else {
-      groups.set(option.providerId, [option]);
+      groups.set(name, [option]);
     }
   }
   return Array.from(groups.entries()).map(([provider, items]) => ({ provider, items }));

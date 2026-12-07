@@ -15,6 +15,7 @@ import type {
   SessionRecord,
   WorkspaceRecord,
 } from "../../contracts/desktop-state";
+import { isLocalePreference, LOCALE_STORAGE_KEY } from "../../src/i18n/preference";
 import { resolvePackagedAppExecutable } from "./packaged-app";
 import { TINY_PNG_BASE64 } from "./native-input";
 
@@ -272,6 +273,17 @@ function createDesktopHarness(electronApp: ElectronApplication): DesktopHarness 
       await page.waitForFunction(() => Boolean(globalThis.window.piApp), undefined, {
         timeout: 15_000,
       });
+      const locale = process.env.PI_APP_TEST_LOCALE;
+      if (locale && isLocalePreference(locale) && locale !== "system") {
+        await page.evaluate(
+          ({ key, locale }) => {
+            localStorage.setItem(key, locale);
+            window.dispatchEvent(new StorageEvent("storage", { key, newValue: locale }));
+          },
+          { key: LOCALE_STORAGE_KEY, locale },
+        );
+        await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      }
     }
     return page;
   }

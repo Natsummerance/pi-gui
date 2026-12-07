@@ -1150,6 +1150,27 @@ app
       stopUpdateChecker = initUpdateChecker();
     }
 
+    // The remote bridge is opt-in and exposes only a private Unix socket.
+    const pocketTest = process.env.PI_POCKET_TEST === "1";
+    if (app.isPackaged && (!process.env.PI_APP_TEST_MODE || pocketTest)) {
+      try {
+        const load = createRequire(__filename);
+        const bridge = load(path.join(process.resourcesPath, "pocket", "desktop.cjs")) as {
+          start: (
+            dependencies: {
+              store: DesktopAppStore;
+              listWorkspaceFiles: typeof listWorkspaceFiles;
+              readWorkspaceFile: typeof readWorkspaceFile;
+            },
+            stateDirectory?: string,
+          ) => void;
+        };
+        bridge.start({ store, listWorkspaceFiles, readWorkspaceFile }, process.env.PI_POCKET_DIR);
+      } catch (error) {
+        console.warn("[pi-pocket] Unable to start desktop bridge", error);
+      }
+    }
+
     registerDesktopIpc({
       windows: windowOwner,
       owners: {

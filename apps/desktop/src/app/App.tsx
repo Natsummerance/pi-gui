@@ -1,4 +1,6 @@
+import { useTranslation } from "../i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTutorialHints } from "../i18n/tutorials";
 import type { RuntimeSnapshot } from "@pi-gui/session-driver/runtime-types";
 import {
   getSelectedSession,
@@ -97,6 +99,9 @@ import { useTranscriptAnnotations } from "../features/conversation/annotations/u
 import { SidebarDrawerBackdrop, useNarrowSidebarDrawer } from "../features/threads/sidebar-drawer";
 
 export default function App() {
+  useTutorialHints();
+  const { t } = useTranslation();
+
   const desktop = useDesktopAppState();
   const workbenchWidth = useWorkbenchWidth();
   const snapshot = desktop.snapshot;
@@ -299,6 +304,7 @@ export default function App() {
   const viewport = useTimelineViewport({
     sessionKey: selectedSessionKey,
     rows: timelineRows,
+    compactionState: selectedSession?.compactionState,
     active: snapshot?.activeView === "threads" && Boolean(selectedSession),
     transcriptReady: !isTranscriptLoading && !transcriptFailed,
     paneRef: timelinePaneRef,
@@ -507,6 +513,7 @@ export default function App() {
     setComposerDraft,
     selectedRuntime,
     selectedModelRuntime,
+    selectedModel: { provider: resolvedSessionProvider, modelId: resolvedSessionModelId },
     sessionCommands: selectedSessionCommands,
     commandCompatibility: selectedWorkspaceCommandCompatibility,
     selectedSessionKey,
@@ -818,11 +825,8 @@ export default function App() {
     });
   };
 
-  const handleTrySkill = (command: string) => {
-    void updateSnapshot(setSnapshot, () => api.setActiveView("threads")).catch((error: unknown) => {
-      console.error("[renderer] setActiveView failed", error);
-    });
-    slashMenu.fillComposerFromSlash(command);
+  const handlePrepareWorkflow = (workspaceId: string, prompt: string) => {
+    newThread.openSurface(workspaceId, prompt);
   };
 
   const handleSelectSession = (target: { workspaceId: string; sessionId: string }) => {
@@ -968,7 +972,7 @@ export default function App() {
           onSelectExtensionsWorkspace={setExtensionsWorkspaceId}
           onBack={() => setActiveView("threads")}
           onSelectView={setActiveView}
-          onTrySkill={handleTrySkill}
+          onPrepareWorkflow={handlePrepareWorkflow}
         />
         {commandPalette}
       </>
@@ -1009,6 +1013,7 @@ export default function App() {
             ),
           )}
           onSetActiveView={setActiveView}
+          onSearchThreads={() => commands.setPaletteMode("commands")}
           onOpenSkills={openSkills}
           onOpenExtensions={openExtensions}
           onOpenSettings={openSettings}
@@ -1054,7 +1059,7 @@ export default function App() {
 
         {snapshot.startupDiagnostics.length > 0 ? (
           <div className="startup-diagnostics" role="status" data-testid="startup-diagnostics">
-            <strong>Some saved workspaces could not be refreshed.</strong>
+            <strong>{t("local.copy001")}</strong>
             <span>
               {snapshot.startupDiagnostics
                 .map((diagnostic) => {
@@ -1140,9 +1145,9 @@ export default function App() {
             ) : (
               <section className="canvas canvas--empty">
                 <div className="empty-panel">
-                  <div className="session-header__eyebrow">Workspace</div>
-                  <h1>Open a folder to start</h1>
-                  <p>Add a project folder before creating a new thread.</p>
+                  <div className="session-header__eyebrow">{t("local.copy002")}</div>
+                  <h1>{t("local.copy003")}</h1>
+                  <p>{t("local.copy004")}</p>
                 </div>
               </section>
             )
@@ -1156,17 +1161,14 @@ export default function App() {
                       role="status"
                       data-testid="schema-skew-notice"
                     >
-                      <span className="schema-skew-notice__text">
-                        This session was written by a newer version of pi — some content may not
-                        display. Update pi-gui (or open it with the pi CLI) to see everything.
-                      </span>
+                      <span className="schema-skew-notice__text">{t("local.copy005")}</span>
                       <button
                         type="button"
                         className="schema-skew-notice__dismiss"
-                        aria-label="Dismiss notice"
+                        aria-label={t("local.copy006")}
                         onClick={() => dismissSchemaSkewNotice(selectedSessionKey)}
                       >
-                        Dismiss
+                        {t("local.copy007")}
                       </button>
                     </div>
                   ) : null}
@@ -1308,9 +1310,9 @@ export default function App() {
           ) : selectedWorkspace ? (
             <section className="canvas canvas--empty">
               <div className="empty-panel">
-                <div className="session-header__eyebrow">Workspace</div>
+                <div className="session-header__eyebrow">{t("local.copy002")}</div>
                 <h1>{selectedWorkspace.name}</h1>
-                <p>Create a thread for this folder, then jump between sessions from the sidebar.</p>
+                <p>{t("local.copy008")}</p>
                 <div className="empty-panel__actions">
                   <button
                     className="button button--primary"
@@ -1321,7 +1323,7 @@ export default function App() {
                       )
                     }
                   >
-                    New thread
+                    {t("local.copy009")}
                   </button>
                 </div>
               </div>
@@ -1329,12 +1331,9 @@ export default function App() {
           ) : (
             <section className="canvas canvas--empty">
               <div className="empty-panel">
-                <div className="session-header__eyebrow">Workspace</div>
-                <h1>Open a folder to start</h1>
-                <p>
-                  Add project folders, group sessions under them, and jump between threads from the
-                  sidebar.
-                </p>
+                <div className="session-header__eyebrow">{t("local.copy002")}</div>
+                <h1>{t("local.copy003")}</h1>
+                <p>{t("local.copy010")}</p>
               </div>
             </section>
           )}
@@ -1354,6 +1353,7 @@ export default function App() {
             onActivateTool={workbench.activateTool}
             onCloseTool={workbench.closeTool}
             onShowChooser={workbench.showChooser}
+            onSearchFiles={() => commands.setPaletteMode("files")}
             error={workbench.error || extensionHostActions.fileError}
             loading={!workbench.ready}
             onRetryRestore={workbench.retryRestore}
@@ -1402,7 +1402,7 @@ export default function App() {
                     />
                   ) : (
                     <p className="workbench__unavailable" role="status">
-                      This file checkout is unavailable.
+                      {t("local.copy011")}
                     </p>
                   ),
                 terminal: () => (

@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n";
 import {
   useEffect,
   useRef,
@@ -14,7 +15,7 @@ import type {
   WorkspaceRecord,
 } from "../../../contracts/desktop-state";
 import type { MentionOption } from "../conversation/hooks/use-mention-menu";
-import { ArrowUpIcon, PiLogoMark, PlusIcon } from "../../ui/icons";
+import { ArrowUpIcon, FolderIcon, PiLogoMark, PlusIcon } from "../../ui/icons";
 import {
   MODEL_OPTIONS_EMPTY_TITLE,
   type ComposerSlashCommand,
@@ -124,6 +125,8 @@ export function NewThreadView({
   onRemoveAttachment,
   onSubmit,
 }: NewThreadViewProps) {
+  const { t } = useTranslation();
+
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const workspace = workspaces.find((entry) => entry.id === selectedWorkspaceId);
 
@@ -145,12 +148,9 @@ export function NewThreadView({
     return (
       <section className="canvas canvas--empty">
         <div className="empty-panel">
-          <div className="session-header__eyebrow">New thread</div>
-          <h1>Open a folder to begin</h1>
-          <p>
-            Select a repository from the sidebar first, then start a local or worktree-backed
-            thread.
-          </p>
+          <div className="session-header__eyebrow">{t("local.copy009")}</div>
+          <h1>{t("local.copy156")}</h1>
+          <p>{t("local.copy157")}</p>
         </div>
       </section>
     );
@@ -159,14 +159,14 @@ export function NewThreadView({
   return (
     <section className="canvas canvas--new-thread">
       <div className="new-thread">
-        <div className="new-thread__hero">
-          <div className="new-thread__logo" data-testid="new-thread-logo">
+        <header className="pi-start">
+          <div className="pi-start__mark" data-testid="new-thread-logo">
             <PiLogoMark />
           </div>
-          <div className="new-thread__eyebrow">New thread</div>
-          <h1 className="new-thread__title">Let&apos;s build</h1>
-          <label className="new-thread__workspace-picker">
-            <span className="sr-only">Workspace</span>
+          <h1 className="pi-start__title">{t("local.copy158")}</h1>
+          <label className="pi-start__project">
+            <FolderIcon />
+            <span className="sr-only">{t("local.copy002")}</span>
             <select
               className="new-thread__workspace"
               value={workspace.id}
@@ -179,7 +179,7 @@ export function NewThreadView({
               ))}
             </select>
           </label>
-        </div>
+        </header>
 
         <div className="new-thread__composer composer">
           <div className="conversation conversation--composer">
@@ -221,10 +221,10 @@ export function NewThreadView({
               selectedMentionIndex={selectedMentionIndex}
               onSelectMention={onSelectMention}
               onEnableMentionExtension={onEnableMentionExtension}
-              textareaLabel="New thread prompt"
+              textareaLabel={t("local.copy159")}
               textareaTestId="new-thread-composer"
               textareaClassName="new-thread__textarea"
-              textareaPlaceholder="Ask pi anything, use / for commands and skills"
+              textareaPlaceholder={t("local.copy238")}
               footer={
                 <NewThreadComposerFooter
                   runtime={runtime}
@@ -287,6 +287,8 @@ function NewThreadComposerFooter({
   onAddAttachments,
   onSubmit,
 }: NewThreadComposerFooterProps) {
+  const { t } = useTranslation();
+
   return (
     <>
       <div className="composer__footer">
@@ -298,14 +300,14 @@ function NewThreadComposerFooter({
                 type="button"
                 onClick={() => onSelectEnvironment("local")}
               >
-                <span>Local</span>
+                <span>{t("local.copy160")}</span>
               </button>
               <button
                 className={`new-thread__environment ${environment === "worktree" ? "new-thread__environment--active" : ""}`}
                 type="button"
                 onClick={() => onSelectEnvironment("worktree")}
               >
-                <span>Worktree</span>
+                <span>{t("local.copy161")}</span>
               </button>
             </div>
             <span className="new-thread__hint-separator">·</span>
@@ -344,7 +346,7 @@ function NewThreadComposerFooter({
               }}
             />
             <button
-              aria-label="Attach files"
+              aria-label={t("local.copy024")}
               className="icon-button composer__attach"
               type="button"
               onClick={() => fileInputRef.current?.click()}
@@ -352,7 +354,7 @@ function NewThreadComposerFooter({
               <PlusIcon />
             </button>
             <button
-              aria-label="Start thread"
+              aria-label={t("local.copy162")}
               className="button button--primary button--cta-icon"
               type="button"
               disabled={!hasContent || modelOnboarding.requiresModelSelection}

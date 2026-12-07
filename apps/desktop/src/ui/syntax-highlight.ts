@@ -138,6 +138,10 @@ export function extensionToLanguage(filePath: string): string | undefined {
 }
 
 const lineCache = new LRUCache<string, HighlightLine>({ max: 5000 });
+// Chat can stream arbitrarily long tool output. Use plain text for oversized
+// fences, and keep the cache at a fixed size regardless of transcript length.
+const MAX_FENCE_CHARACTERS = 8192;
+const fenceCache = new LRUCache<string, readonly HighlightLine[]>({ max: 128 });
 
 /** Coloured tokens for one line, or null until the highlighter has loaded. */
 export function highlightLine(
@@ -155,16 +159,44 @@ export function highlightLine(
   const foreground = highlighter.getTheme(themeName).fg.toLowerCase();
   const tokens = (
     highlighter.codeToTokensBase(line, { lang: language, theme: themeName })[0] ?? []
-  ).map((token): HighlightToken => {
-    const color = token.color?.toLowerCase();
-    return {
-      content: token.content,
-      ...(color && color !== foreground ? { color } : {}),
-      ...(token.fontStyle !== undefined && token.fontStyle & ITALIC
-        ? { fontStyle: "italic" as const }
-        : {}),
-    };
-  });
+  ).map((token) => toHighlightToken(token, foreground));
   lineCache.set(cacheKey, tokens);
   return tokens;
+}
+
+/** Tokenize the entire fence so multiline strings and comments keep their grammar state. */
+export function highlightFence(
+  code: string,
+  languageTag: string,
+  theme: SyntaxThemeId,
+): readonly HighlightLine[] | null {
+  if (!highlighter || code.length > MAX_FENCE_CHARACTERS) return null;
+  const tag = languageTag.toLowerCase();
+  const language = Object.hasOwn(EXTENSION_TO_LANGUAGE, tag) ? EXTENSION_TO_LANGUAGE[tag] : tag;
+  if (!language || !highlighter.getLoadedLanguages().includes(language)) return null;
+
+  const cacheKey = `${theme}\0${language}\0${code}`;
+  const cached = fenceCache.get(cacheKey);
+  if (cached) return cached;
+  const themeName = syntaxThemes[theme].name ?? theme;
+  const foreground = highlighter.getTheme(themeName).fg.toLowerCase();
+  const lines = highlighter
+    .codeToTokensBase(code, { lang: language, theme: themeName })
+    .map((line) => line.map((token) => toHighlightToken(token, foreground)));
+  fenceCache.set(cacheKey, lines);
+  return lines;
+}
+
+function toHighlightToken(
+  token: { readonly content: string; readonly color?: string; readonly fontStyle?: number },
+  foreground: string,
+): HighlightToken {
+  const color = token.color?.toLowerCase();
+  return {
+    content: token.content,
+    ...(color && color !== foreground ? { color } : {}),
+    ...(token.fontStyle !== undefined && token.fontStyle & ITALIC
+      ? { fontStyle: "italic" as const }
+      : {}),
+  };
 }

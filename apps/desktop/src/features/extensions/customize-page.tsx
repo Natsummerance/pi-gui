@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type {
   RuntimeExtensionRecord,
@@ -27,7 +28,7 @@ interface CustomizePageProps {
   readonly onRefresh: () => void;
   readonly onToggleSkill: (filePath: string, enabled: boolean) => void;
   readonly onOpenSkillFolder: (filePath: string) => void;
-  readonly onTryCommand: (command: string) => void;
+  readonly onPrepareWorkflow: (workspaceId: string, prompt: string) => void;
   readonly onToggleExtension: (path: string, enabled: boolean) => void;
   readonly onOpenExtensionFolder: (path: string) => void;
 }
@@ -47,10 +48,12 @@ export function CustomizePage({
   onRefresh,
   onToggleSkill,
   onOpenSkillFolder,
-  onTryCommand,
+  onPrepareWorkflow,
   onToggleExtension,
   onOpenExtensionFolder,
 }: CustomizePageProps) {
+  const { t } = useTranslation();
+
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | undefined>();
   // The palette and the workspace picker change what is listed without going through the tabs,
@@ -102,18 +105,17 @@ export function CustomizePage({
       <div className="conversation settings-view">
         <header className="view-header">
           <div>
-            <h1 className="view-header__title">Skills and extensions</h1>
+            <h1 className="view-header__title">{t("local.copy093")}</h1>
             <p className="view-header__body">
-              Reusable workflows and runtime add-ons pi loads for{" "}
-              {workspace?.name ?? "this workspace"}.
+              {t("local.copy094")} {workspace?.name ?? "this workspace"}.
             </p>
           </div>
           <div className="view-header__actions">
             {workspacePicker}
             <button
-              aria-label="Refresh"
+              aria-label={t("local.copy095")}
               className="icon-button resource-refresh"
-              title="Refresh"
+              title={t("local.copy095")}
               type="button"
               onClick={onRefresh}
             >
@@ -123,9 +125,9 @@ export function CustomizePage({
               <button
                 className="button button--primary"
                 type="button"
-                onClick={() => onTryCommand(NEW_SKILL_PROMPT)}
+                onClick={() => onPrepareWorkflow(workspace.id, NEW_SKILL_PROMPT)}
               >
-                New skill
+                {t("local.copy096")}
               </button>
             ) : null}
           </div>
@@ -133,21 +135,21 @@ export function CustomizePage({
 
         <div className="resource-toolbar">
           <div
-            aria-label="Skills and extensions"
+            aria-label={t("local.copy093")}
             className="resource-tabs"
             role="tablist"
             onKeyDown={handleTabKeyDown}
           >
             <ResourceTab
               count={skills.length}
-              label="Skills"
+              label={t("local.copy097")}
               selected={tab === "skills"}
               tab="skills"
               onSelect={() => onSelectTab("skills")}
             />
             <ResourceTab
               count={extensions.length}
-              label="Extensions"
+              label={t("local.copy029")}
               selected={tab === "extensions"}
               tab="extensions"
               onSelect={() => onSelectTab("extensions")}
@@ -178,13 +180,12 @@ export function CustomizePage({
         >
           {!workspace ? (
             <div className="settings-group resource-empty">
-              <div className="resource-empty__title">Open a folder first</div>
-              <p className="resource-empty__body">
-                Skills and extensions are discovered per workspace, plus your user folders.
-              </p>
+              <div className="resource-empty__title">{t("local.copy098")}</div>
+              <p className="resource-empty__body">{t("local.copy099")}</p>
             </div>
           ) : tab === "skills" ? (
             <SkillsTab
+              skillCommandsEnabled={skillsRuntime?.settings.enableSkillCommands ?? true}
               searching={normalizedQuery.length > 0}
               selected={skills.find((skill) => skill.filePath === selectedId)}
               skills={filteredSkills}
@@ -192,7 +193,7 @@ export function CustomizePage({
               onOpenSkillFolder={onOpenSkillFolder}
               onSelect={selectItem}
               onToggleSkill={onToggleSkill}
-              onTrySkill={(skill) => onTryCommand(`${skill.slashCommand} `)}
+              onTrySkill={(skill) => onPrepareWorkflow(workspace.id, `${skill.slashCommand} `)}
             />
           ) : (
             <ExtensionsTab
@@ -202,6 +203,7 @@ export function CustomizePage({
               selected={extensions.find((extension) => extension.path === selectedId)}
               workspace={workspace}
               onOpenExtensionFolder={onOpenExtensionFolder}
+              onPrepareCommand={(command) => onPrepareWorkflow(workspace.id, `/${command} `)}
               onSelect={selectItem}
               onToggleExtension={onToggleExtension}
             />

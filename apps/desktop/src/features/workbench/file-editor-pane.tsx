@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { WorkspaceRecord, WorktreeRecord } from "../../../contracts/desktop-state";
 import type { PiDesktopApi, WorkspaceFilePreview } from "../../../contracts/ipc";
@@ -53,6 +54,8 @@ export function FileEditorPane({
   onActivate,
   onClose,
 }: FileEditorPaneProps) {
+  const { t } = useTranslation();
+
   const activePath = tabs.active;
   const lineMark = tabs.line;
   const [preview, setPreview] = useState<WorkspaceFilePreview | null>(null);
@@ -107,7 +110,7 @@ export function FileEditorPane({
   const showSource = !markdown || sourceMode;
 
   return (
-    <section className="file-editor" data-testid="file-editor" aria-label="Open file">
+    <section className="file-editor" data-testid="file-editor" aria-label={t("local.copy201")}>
       <div className="file-editor__tab-strip">
         {worktreeLabel ? (
           <span className="file-editor__worktree-chip" data-testid="file-editor-worktree-chip">
@@ -157,11 +160,11 @@ export function FileEditorPane({
                 type="button"
                 onClick={() => setSourceMode((current) => !current)}
               >
-                View source
+                {t("local.copy202")}
               </button>
             ) : null}
             <button
-              aria-label="Copy file"
+              aria-label={t("local.copy203")}
               className="icon-button"
               disabled={!preview || preview.binary || Boolean(viewerError)}
               type="button"
@@ -185,14 +188,14 @@ export function FileEditorPane({
                 });
               }}
             >
-              Open
+              {t("local.copy017")}
             </button>
           </div>
         ) : null}
       </div>
       {activePath ? (
         <nav
-          aria-label="File path"
+          aria-label={t("local.copy204")}
           className="file-editor__breadcrumb"
           data-testid="file-editor-breadcrumb"
         >
@@ -208,6 +211,7 @@ export function FileEditorPane({
       ) : null}
       <div className="file-editor__body">
         {renderEditorBody({
+          t,
           activePath,
           lineMark: showSource ? lineMark : null,
           markdown,
@@ -222,6 +226,7 @@ export function FileEditorPane({
 }
 
 function renderEditorBody({
+  t,
   activePath,
   lineMark,
   markdown,
@@ -237,21 +242,22 @@ function renderEditorBody({
   readonly showSource: boolean;
   readonly viewerError: string | null;
   readonly viewerLoading: boolean;
+  readonly t: ReturnType<typeof useTranslation>["t"];
 }): ReactNode {
   if (!activePath) {
-    return <div className="diff-panel__empty">Select a file from the explorer.</div>;
+    return <div className="diff-panel__empty">{t("local.copy205")}</div>;
   }
   if (viewerLoading) {
-    return <div className="diff-panel__empty">Loading file...</div>;
+    return <div className="diff-panel__empty">{t("local.copy206")}</div>;
   }
   if (viewerError) {
     return <div className="diff-panel__empty">{viewerError}</div>;
   }
   if (!preview) {
-    return <div className="diff-panel__empty">No preview available.</div>;
+    return <div className="diff-panel__empty">{t("local.copy207")}</div>;
   }
   if (preview.binary) {
-    return <div className="diff-panel__empty">Binary or directory preview is not available.</div>;
+    return <div className="diff-panel__empty">{t("local.copy208")}</div>;
   }
   return (
     <>
@@ -262,7 +268,7 @@ function renderEditorBody({
       )}
       {preview.truncated ? (
         <div className="file-editor__truncated" role="status">
-          Preview truncated
+          {t("local.copy209")}
         </div>
       ) : null}
     </>

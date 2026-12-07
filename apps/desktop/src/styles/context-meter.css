@@ -1,6 +1,5 @@
 /* =============================================================================
- * Context meter — ring beside the model picker and its hover card.
- * Modelled on Codex's context-window hover and Claude's usage-limit hover.
+ * Context meter — session usage beside the model picker.
  * ========================================================================== */
 
 .context-meter {
@@ -19,12 +18,13 @@
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
-  cursor: default;
+  cursor: pointer;
   transition: background var(--motion-base) var(--ease-out);
 }
 
 .context-meter__ring:hover,
-.context-meter__ring:focus-visible {
+.context-meter__ring:focus-visible,
+.context-meter__ring[aria-expanded="true"] {
   background: var(--overlay-hover);
 }
 
@@ -63,7 +63,7 @@
   left: 50%;
   transform: translateX(-50%);
   margin-bottom: 8px;
-  width: 300px;
+  width: min(300px, calc(100vw - 36px));
   padding: 12px 14px;
   background: var(--surface);
   border-radius: var(--radius-2xl);

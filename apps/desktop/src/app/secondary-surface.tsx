@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "../i18n";
-import { SearchIcon } from "../ui/icons";
+import { PiLogoMark, SearchIcon } from "../ui/icons";
 
 export interface SecondarySurfaceNavItem {
   readonly id: string;
@@ -55,10 +55,16 @@ export function SecondarySurface({
   return (
     <div className="secondary-surface" data-testid={testId}>
       <aside className="secondary-surface__sidebar">
-        <button className="secondary-surface__back" type="button" onClick={onBack}>
-          <span aria-hidden="true">←</span>
-          <span>{t("secondarySurface.backToApp")}</span>
-        </button>
+        <header className="pi-preferences__header">
+          <button className="secondary-surface__back" type="button" onClick={onBack}>
+            <span aria-hidden="true">←</span>
+            <span>{t("secondarySurface.backToApp")}</span>
+          </button>
+          <div className="pi-preferences__title">
+            <PiLogoMark />
+            <h1>{title}</h1>
+          </div>
+        </header>
         {navItems.length > 0 ? (
           <SecondarySurfaceNav
             activeNavId={activeNavId}
@@ -67,9 +73,7 @@ export function SecondarySurface({
             searchLabel={t("secondarySurface.searchLabel", { title: title.toLowerCase() })}
             onSelect={(id) => onSelectNav?.(id)}
           />
-        ) : (
-          <div className="secondary-surface__title">{title}</div>
-        )}
+        ) : null}
       </aside>
       <main className="secondary-surface__content" ref={contentRef}>
         {children}

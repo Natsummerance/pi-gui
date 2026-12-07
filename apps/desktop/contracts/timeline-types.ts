@@ -2,6 +2,8 @@ import type {
   SessionTranscriptCard,
   SessionTranscriptCustomMessage,
   SessionTranscriptMessage,
+  SessionTranscriptModelUsage,
+  SessionTokenCounts,
   SessionTranscriptPin,
   SessionTranscriptRole,
 } from "@pi-gui/session-driver";
@@ -46,6 +48,7 @@ export interface TimelineSummary {
 }
 
 export type TranscriptMessage =
+  | SessionTranscriptModelUsage
   | SessionTranscriptMessage
   | SessionTranscriptCustomMessage
   | SessionTranscriptCard
@@ -69,7 +72,8 @@ export type TimelineTranscriptItem = Exclude<TranscriptMessage, SessionTranscrip
 export interface TimelineTurnMarker {
   readonly kind: "turn-marker";
   readonly id: string;
-  readonly durationMs: number;
+  readonly durationMs?: number;
+  readonly tokens?: SessionTokenCounts;
 }
 
 /** A derived, view-only card listing the files one captured turn changed, placed after that turn. */
@@ -89,5 +93,27 @@ export interface TimelineWorkingIndicator {
   readonly startedAt?: string;
 }
 
+/** A renderer-only divider for adjacent calls. The calls retain their own row identities. */
+export interface TimelineToolGroup {
+  readonly kind: "tool-group";
+  readonly id: string;
+  readonly count: number;
+  readonly running: number;
+  readonly failed: number;
+  readonly expanded: boolean;
+  readonly forcedOpen: boolean;
+}
+
+export interface TimelineCompactionNotice {
+  readonly kind: "compaction-notice";
+  readonly id: "compaction-notice";
+  readonly state: "running" | "completed" | "failed" | "cancelled";
+}
+
 export type DisplayTimelineItem =
-  TimelineTranscriptItem | TimelineTurnMarker | TimelineTurnChanges | TimelineWorkingIndicator;
+  | Exclude<TimelineTranscriptItem, SessionTranscriptModelUsage>
+  | TimelineTurnMarker
+  | TimelineTurnChanges
+  | TimelineWorkingIndicator
+  | TimelineToolGroup
+  | TimelineCompactionNotice;

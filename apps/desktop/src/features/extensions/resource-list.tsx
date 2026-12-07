@@ -1,4 +1,6 @@
+import { useTranslation } from "../../i18n";
 import { useState, type ReactNode } from "react";
+import { ArrowUpIcon } from "../../ui/icons";
 import { SettingsSwitch } from "../settings/settings-controls";
 
 export interface ResourceListItem {
@@ -6,6 +8,8 @@ export interface ResourceListItem {
   readonly title: string;
   readonly description: string;
   readonly enabled: boolean;
+  /** An enabled, reusable workflow can prefill a new composer. */
+  readonly onPrepare?: () => void;
   /** Undefined when pi cannot change this item, such as a built-in extension. */
   readonly onToggle?: (enabled: boolean) => void;
 }
@@ -58,6 +62,8 @@ function ResourceGroup({
   readonly expanded: boolean;
   readonly onOpen: (id: string) => void;
 }) {
+  const { t } = useTranslation();
+
   const [showAll, setShowAll] = useState(false);
   const visible = expanded || showAll ? group.items : group.items.slice(0, COLLAPSED_ROW_COUNT);
   const hiddenCount = group.items.length - visible.length;
@@ -84,6 +90,18 @@ function ResourceGroup({
                 <span className="resource-row__description">{item.description}</span>
               </span>
             </button>
+            {item.onPrepare ? (
+              <button
+                aria-label={t("workflow.prepareNamed", { name: item.title })}
+                className="icon-button resource-row__prepare"
+                data-testid="prepare-workflow"
+                title={t("workflow.prepareNamed", { name: item.title })}
+                type="button"
+                onClick={item.onPrepare}
+              >
+                <ArrowUpIcon />
+              </button>
+            ) : null}
             <SettingsSwitch
               checked={item.enabled}
               disabled={!item.onToggle}
@@ -95,7 +113,8 @@ function ResourceGroup({
       </div>
       {hiddenCount > 0 ? (
         <button className="resource-list__more" type="button" onClick={() => setShowAll(true)}>
-          Show {hiddenCount} more
+          {t("local.copy122")}
+          {hiddenCount} {t("local.copy123")}
         </button>
       ) : null}
     </section>

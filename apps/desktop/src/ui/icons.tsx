@@ -175,21 +175,19 @@ export function ArrowUpIcon() {
 
 export function PiLogoMark() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 64 64" fill="none">
-      <rect width="64" height="64" rx="18" fill="#1f2638" />
-      <text
-        x="50%"
-        y="54%"
-        textAnchor="middle"
-        dominantBaseline="middle"
-        fontFamily="SF Pro Display, SF Pro Text, ui-sans-serif, system-ui, sans-serif"
-        fontSize="34"
-        fontStyle="italic"
-        fontWeight="700"
-        fill="#ffffff"
-      >
-        π
-      </text>
+    <svg aria-hidden="true" viewBox="0 0 40 40" fill="none">
+      <path
+        d="M7 15.5c2-5 5.5-5.5 9.5-5.5H34M17 10c-.4 8-2.3 14.5-6.2 19M26.8 10c-1.2 7.3-2.1 12.5-1.3 16.6.5 2.6 4.1 3.2 6.5.9"
+        stroke="currentColor"
+        strokeWidth="2.8"
+        strokeLinecap="round"
+      />
+      <path
+        d="M6 33c7-3.1 18-4.2 28-1.8"
+        stroke="#78c4b6"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }

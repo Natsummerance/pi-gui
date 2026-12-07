@@ -82,6 +82,7 @@ export type {
   SessionTranscriptAttachment,
   SessionTranscriptItem,
   SessionTranscriptMessage,
+  SessionTranscriptModelUsage,
   SessionTranscriptPin,
   SessionTranscriptRole,
   SessionTranscriptToolCall,

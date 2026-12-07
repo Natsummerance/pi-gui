@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n";
 import {
   createContext,
   forwardRef,
@@ -45,9 +46,11 @@ import {
   ExtensionIcon,
   FolderIcon,
   PinIcon,
+  PiLogoMark,
   PlusIcon,
   RestoreIcon,
   SettingsIcon,
+  SearchIcon,
   SkillIcon,
   ClockIcon,
   WorktreeIcon,
@@ -100,6 +103,7 @@ interface SidebarProps {
   ) => Promise<DesktopAppState>;
   readonly onNewThread: (workspaceId?: string) => void;
   readonly onSetActiveView: (view: AppView) => void;
+  readonly onSearchThreads: () => void;
   readonly onOpenSkills: (workspaceId?: string) => void;
   readonly onOpenExtensions: (workspaceId?: string) => void;
   readonly onOpenSettings: (workspaceId?: string) => void;
@@ -111,6 +115,34 @@ interface SidebarProps {
   ) => void;
   readonly onUnarchiveSession: (target: { workspaceId: string; sessionId: string }) => void;
   readonly threadShortcutOrderRef: MutableRefObject<readonly ThreadListEntry[] | null>;
+}
+
+function ActivityButton({
+  label,
+  icon,
+  current,
+  action,
+  testId,
+}: {
+  readonly label: string;
+  readonly icon: React.ReactNode;
+  readonly current?: boolean;
+  readonly action: () => void;
+  readonly testId?: string;
+}) {
+  return (
+    <button
+      className="pi-activity__button"
+      type="button"
+      aria-label={label}
+      title={label}
+      aria-current={current ? "page" : undefined}
+      data-testid={testId}
+      onClick={action}
+    >
+      {icon}
+    </button>
+  );
 }
 
 const SIDEBAR_WIDTH_RANGE = { min: 200, max: 520 } as const;
@@ -140,6 +172,8 @@ const ThreadListContext = createContext<
 >(undefined);
 
 export function Sidebar(props: SidebarProps) {
+  const { t } = useTranslation();
+
   const {
     activeView,
     selectedWorkspace,
@@ -450,78 +484,76 @@ export function Sidebar(props: SidebarProps) {
     <aside className="sidebar" id="primary-sidebar" style={sidebarWidthStyle}>
       <PaneResizeHandle
         className="sidebar__resize-handle"
-        label="Sidebar width"
+        label={t("local.copy167")}
         controls="primary-sidebar"
         edge="right"
         bounds={sidebarWidthBounds}
         onResize={setSidebarWidth}
         onReset={() => setSidebarWidth(undefined)}
       />
-      <div className="sidebar__top">
+      <nav className="pi-activity" aria-label="Pi GUI">
         <button
-          className="sidebar__new"
+          className="pi-activity__brand"
           type="button"
-          disabled={!selectedWorkspace}
-          onClick={() => onNewThread()}
+          title={t("local.copy168")}
+          aria-label={t("local.copy168")}
+          aria-current={activeView === "threads" ? "page" : undefined}
+          onClick={() => onSetActiveView("threads")}
         >
-          <PlusIcon />
-          <span>New thread</span>
+          <PiLogoMark />
         </button>
-
-        <div className="sidebar__nav">
-          <button
-            className={`sidebar__nav-item ${activeView === "threads" ? "sidebar__nav-item--active" : ""}`}
-            type="button"
-            onClick={() => onSetActiveView("threads")}
-          >
-            <FolderIcon />
-            <span>Threads</span>
-          </button>
-          <button
-            className={`sidebar__nav-item ${activeView === "scheduled" ? "sidebar__nav-item--active" : ""}`}
-            type="button"
-            data-testid="sidebar-scheduled"
-            onClick={() => onSetActiveView("scheduled")}
-          >
-            <ClockIcon />
-            <span>Scheduled</span>
-          </button>
-          <button
-            className="sidebar__nav-item"
-            type="button"
-            onClick={() =>
-              onOpenSkills(selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id)
-            }
-          >
-            <SkillIcon />
-            <span>Skills</span>
-          </button>
-          <button
-            className="sidebar__nav-item"
-            type="button"
-            onClick={() =>
+        <div className="pi-activity__tools">
+          <ActivityButton
+            label={t("local.copy169")}
+            icon={<ClockIcon />}
+            testId="sidebar-scheduled"
+            current={activeView === "scheduled"}
+            action={() => onSetActiveView("scheduled")}
+          />
+          <ActivityButton
+            label={t("local.copy097")}
+            icon={<SkillIcon />}
+            action={() => onOpenSkills(selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id)}
+          />
+          <ActivityButton
+            label={t("local.copy029")}
+            icon={<ExtensionIcon />}
+            action={() =>
               onOpenExtensions(selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id)
             }
-          >
-            <ExtensionIcon />
-            <span>Extensions</span>
-          </button>
+          />
+        </div>
+        <ActivityButton
+          label={t("local.copy170")}
+          icon={<SettingsIcon />}
+          action={() => onOpenSettings(selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id)}
+        />
+      </nav>
+      <header className="pi-library">
+        <div className="pi-library__title">
+          <strong>Pi Workspace</strong>
           <button
-            className="sidebar__nav-item"
+            className="pi-library__new"
             type="button"
-            onClick={() =>
-              onOpenSettings(selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id)
-            }
+            disabled={!selectedWorkspace}
+            aria-label={t("local.copy009")}
+            title={t("local.copy009")}
+            aria-keyshortcuts={api.platform === "darwin" ? "Meta+N" : "Control+N"}
+            onClick={() => onNewThread()}
           >
-            <SettingsIcon />
-            <span>Settings</span>
+            <PlusIcon />
           </button>
         </div>
-      </div>
+        <button className="pi-library__search" type="button" onClick={props.onSearchThreads}>
+          <SearchIcon />
+          <span>{t("workspace.searchThreads")}</span>
+          <kbd>{getDesktopShortcutLabel(api.platform, "k")}</kbd>
+        </button>
+      </header>
 
-      <div className="sidebar__section">
+      <section className="sidebar__section pi-library__index" aria-label={t("local.copy168")}>
         <div className="section__head">
-          <span>Threads</span>
+          <span>{t("local.copy168")}</span>
           <div className="section__tools">
             <ThreadGroupingControl
               grouping={threadGrouping}
@@ -534,7 +566,7 @@ export function Sidebar(props: SidebarProps) {
               }}
             />
             <button
-              aria-label="Open folder"
+              aria-label={t("local.copy108")}
               className="icon-button"
               type="button"
               onClick={() => {
@@ -552,8 +584,8 @@ export function Sidebar(props: SidebarProps) {
 
         {visibleWorkspaces.length === 0 ? (
           <div className="empty-state" data-testid="empty-state">
-            <h2>No folders yet</h2>
-            <p>Open a project folder to start building a workspace and session list.</p>
+            <h2>{t("local.copy171")}</h2>
+            <p>{t("local.copy172")}</p>
             <button
               className="button button--primary"
               type="button"
@@ -565,7 +597,7 @@ export function Sidebar(props: SidebarProps) {
                 );
               }}
             >
-              Open first folder
+              {t("local.copy173")}
             </button>
           </div>
         ) : (
@@ -730,7 +762,7 @@ export function Sidebar(props: SidebarProps) {
             </ThreadListContext.Provider>
           </DndContext>
         )}
-      </div>
+      </section>
     </aside>
   );
 }
@@ -797,6 +829,8 @@ interface DragHandleProps {
 function WorkspaceFolderContent(
   props: WorkspaceFolderProps & { readonly dragHandleProps?: DragHandleProps },
 ) {
+  const { t } = useTranslation();
+
   const {
     workspace,
     threads,
@@ -861,9 +895,9 @@ function WorkspaceFolderContent(
         <span className="workspace-row__actions">
           {onNewThread ? (
             <button
-              aria-label={`New thread in ${workspace.name}`}
+              aria-label={t("activity.newIn", { name: workspace.name })}
               className="icon-button workspace-row__action-button"
-              title="New thread"
+              title={t("local.copy009")}
               type="button"
               onClick={() => {
                 // The new thread lands in this folder, so open it to keep the row in view.
@@ -881,7 +915,7 @@ function WorkspaceFolderContent(
             ref={wsMenu.workspaceMenuId === workspace.id ? wsMenu.workspaceMenuWrapRef : undefined}
           >
             <button
-              aria-label={`Workspace actions for ${workspace.name}`}
+              aria-label={t("activity.workspaceActions", { name: workspace.name })}
               aria-haspopup="menu"
               className="icon-button workspace-row__menu-button"
               aria-expanded={wsMenu.workspaceMenuId === workspace.id}
@@ -907,7 +941,7 @@ function WorkspaceFolderContent(
                     })
                   }
                 >
-                  Open folder
+                  {t("local.copy108")}
                 </button>
                 {linkedWorktree ? (
                   <button
@@ -922,7 +956,7 @@ function WorkspaceFolderContent(
                       )
                     }
                   >
-                    Remove worktree
+                    {t("local.copy174")}
                   </button>
                 ) : (
                   <button
@@ -934,7 +968,7 @@ function WorkspaceFolderContent(
                       )
                     }
                   >
-                    Create permanent worktree
+                    {t("local.copy175")}
                   </button>
                 )}
                 <button
@@ -944,7 +978,7 @@ function WorkspaceFolderContent(
                     wsMenu.runWorkspaceMenuAction(event, () => wsMenu.startRename(workspace))
                   }
                 >
-                  Edit name
+                  {t("local.copy176")}
                 </button>
                 <button
                   className="workspace-menu__item workspace-menu__item--danger"
@@ -953,7 +987,7 @@ function WorkspaceFolderContent(
                     wsMenu.runWorkspaceMenuAction(event, () => wsMenu.removeWorkspace(workspace))
                   }
                 >
-                  Remove
+                  {t("local.copy177")}
                 </button>
               </div>
             ) : null}
@@ -990,13 +1024,13 @@ function WorkspaceFolderContent(
               type="button"
               onClick={wsMenu.cancelRename}
             >
-              Cancel
+              {t("local.copy055")}
             </button>
             <button
               className="workspace-rename__button workspace-rename__button--primary"
               type="submit"
             >
-              Save
+              {t("local.copy178")}
             </button>
           </div>
         </form>
@@ -1055,13 +1089,20 @@ function RecencyThreadSectionView({
   ) => void;
 }) {
   const history = threadHistoryPreview(section.threads, historyExpanded);
+  const { t } = useTranslation();
+  const label = {
+    today: t("recency.today"),
+    "last-7-days": t("recency.week"),
+    "last-30-days": t("recency.month"),
+    older: t("recency.older"),
+  }[section.bucket];
   return (
     <section
       className="recency-thread-group"
-      aria-label={section.label}
+      aria-label={label}
       data-recency-bucket={section.bucket}
     >
-      <div className="recency-thread-group__head">{section.label}</div>
+      <div className="recency-thread-group__head">{label}</div>
       <div className="session-list session-list--history">
         {history.visible.map((thread) => (
           <HistoryThreadRow
@@ -1078,11 +1119,7 @@ function RecencyThreadSectionView({
         ))}
       </div>
       {history.overflow ? (
-        <HistoryToggle
-          expanded={historyExpanded}
-          label={section.label}
-          onToggle={onToggleHistory}
-        />
+        <HistoryToggle expanded={historyExpanded} label={label} onToggle={onToggleHistory} />
       ) : null}
     </section>
   );
@@ -1170,6 +1207,8 @@ function ThreadGroupingControl({
   readonly grouping: ThreadGrouping;
   readonly onChange: (grouping: ThreadGrouping) => void;
 }) {
+  const { t } = useTranslation();
+
   const [open, setOpen] = useState(false);
   const [submenuOpen, setSubmenuOpen] = useState(false);
   const [menuStyle, setMenuStyle] = useState<CSSProperties>({});
@@ -1281,7 +1320,7 @@ function ThreadGroupingControl({
         ref={buttonRef}
         aria-expanded={open}
         aria-haspopup="menu"
-        aria-label="Customize Sidebar"
+        aria-label={t("local.copy179")}
         className="icon-button"
         type="button"
         onClick={() => {
@@ -1296,14 +1335,14 @@ function ThreadGroupingControl({
       </button>
       {open ? null : (
         <span className="shortcut-tooltip" role="tooltip">
-          Customize Sidebar
+          {t("local.copy179")}
         </span>
       )}
       {open
         ? createPortal(
             <div ref={menuRef}>
               <div
-                aria-label="Customize Sidebar"
+                aria-label={t("local.copy179")}
                 className="workspace-menu thread-grouping__menu"
                 role="menu"
                 style={menuStyle}
@@ -1321,14 +1360,14 @@ function ThreadGroupingControl({
                   onMouseEnter={keepSubmenu}
                   onMouseLeave={closeSubmenuSoon}
                 >
-                  <span>Grouping</span>
+                  <span>{t("local.copy180")}</span>
                   <ChevronRightIcon />
                 </button>
               </div>
               {submenuOpen ? (
                 <div
                   ref={submenuRef}
-                  aria-label="Grouping"
+                  aria-label={t("local.copy180")}
                   className="workspace-menu thread-grouping__submenu"
                   role="menu"
                   style={submenuStyle}
@@ -1337,8 +1376,8 @@ function ThreadGroupingControl({
                 >
                   {(
                     [
-                      ["time", "Time"],
-                      ["workspace", "Workspace"],
+                      ["time", t("local.copy142")],
+                      ["workspace", t("local.copy002")],
                     ] as const
                   ).map(([value, label]) => (
                     <button
@@ -1394,6 +1433,8 @@ function ArchivedThreadsSection({
     pinned: boolean,
   ) => void;
 }) {
+  const { t } = useTranslation();
+
   return (
     <div className="archived-thread-group">
       <button
@@ -1408,7 +1449,7 @@ function ArchivedThreadsSection({
         >
           <ChevronDownIcon />
         </span>
-        <span>Archived</span>
+        <span>{t("local.copy181")}</span>
         <span className="archived-thread-group__count">{archivedThreads.length}</span>
       </button>
       {open ? (
@@ -1476,11 +1517,13 @@ function PinnedThreadsSection({
     pinned: boolean,
   ) => void;
 }) {
+  const { t } = useTranslation();
+
   return (
-    <section className="pinned-thread-group" aria-label="Pinned threads">
+    <section className="pinned-thread-group" aria-label={t("local.copy182")}>
       <div className="pinned-thread-group__head">
         <PinIcon filled />
-        <span>Pinned</span>
+        <span>{t("local.copy183")}</span>
       </div>
       <SortableContext items={[...sortableIds]} strategy={verticalListSortingStrategy}>
         <div className="session-list session-list--pinned">
@@ -1614,6 +1657,8 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(
     },
     ref,
   ) {
+    const { t, locale } = useTranslation();
+
     const indicatorVariant = sessionIndicatorVariant(thread);
     const tree = useContext(ThreadListContext);
     const threadKey = sessionThreadKey(thread);
@@ -1678,6 +1723,7 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(
           ) : null}
           <button
             className="session-row__select"
+            aria-current={active ? "true" : undefined}
             onClick={(event) => {
               event.stopPropagation();
               onSelect();
@@ -1708,7 +1754,11 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(
           </button>
           <span className="session-row__trailing">
             {thread.environment.kind === "worktree" ? (
-              <span className="session-row__workspace-icon" aria-hidden="true" title="Worktree">
+              <span
+                className="session-row__workspace-icon"
+                aria-hidden="true"
+                title={t("local.copy161")}
+              >
                 <WorktreeIcon />
               </span>
             ) : null}
@@ -1718,7 +1768,7 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(
               </span>
             ) : (
               <span className="session-row__time">
-                {formatRelativeTime(sessionLastInteractedAt(thread.session))}
+                {formatRelativeTime(sessionLastInteractedAt(thread.session), locale)}
               </span>
             )}
             <span className="session-row__action-cluster">
@@ -1750,7 +1800,7 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(
                 </button>
                 {threadMenu && !overlay && !menuOpen ? (
                   <span className="shortcut-tooltip session-row__tooltip" role="tooltip">
-                    <span>{archived ? "Restore thread" : "Archive thread"}</span>
+                    <span>{archived ? t("activity.restore") : t("activity.archive")}</span>
                     {archived ? null : <kbd>{archiveThreadShortcut(threadMenu.platform)}</kbd>}
                   </span>
                 ) : null}
@@ -1797,13 +1847,13 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(
                 type="button"
                 onClick={threadMenu.cancelRename}
               >
-                Cancel
+                {t("local.copy055")}
               </button>
               <button
                 className="workspace-rename__button workspace-rename__button--primary"
                 type="submit"
               >
-                Save
+                {t("local.copy178")}
               </button>
             </div>
           </form>

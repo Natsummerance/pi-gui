@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n";
 import type { RuntimeSkillRecord } from "@pi-gui/session-driver/runtime-types";
 import type { WorkspaceRecord } from "../../../contracts/desktop-state";
 import { titleCase } from "../../lib/string-utils";
@@ -12,6 +13,7 @@ const GROUP_ORDER = ["Workspace", "User", "This session"];
 interface SkillsTabProps {
   readonly workspace: WorkspaceRecord;
   readonly skills: readonly RuntimeSkillRecord[];
+  readonly skillCommandsEnabled: boolean;
   readonly searching: boolean;
   /** The skill whose detail page is open, looked up in the unfiltered list. */
   readonly selected?: RuntimeSkillRecord;
@@ -24,6 +26,7 @@ interface SkillsTabProps {
 export function SkillsTab({
   workspace,
   skills,
+  skillCommandsEnabled,
   searching,
   selected,
   onSelect,
@@ -31,6 +34,10 @@ export function SkillsTab({
   onOpenSkillFolder,
   onTrySkill,
 }: SkillsTabProps) {
+  const { t } = useTranslation();
+  const canPrepare = (skill: RuntimeSkillRecord) =>
+    skillCommandsEnabled && skill.enabled && skill.scope !== "temporary";
+
   // The list stays mounted under an open detail so expanded groups, scroll and focus survive.
   const list =
     skills.length === 0 ? (
@@ -45,7 +52,7 @@ export function SkillsTab({
     ) : (
       <ResourceList
         expanded={searching}
-        groups={groupSkills(skills, onToggleSkill)}
+        groups={groupSkills(skills, onToggleSkill, canPrepare, onTrySkill)}
         icon={<SkillIcon />}
         testId="skills-list"
         onOpen={onSelect}
@@ -63,15 +70,18 @@ export function SkillsTab({
                 type="button"
                 onClick={() => onOpenSkillFolder(selected.filePath)}
               >
-                Open folder
+                {t("local.copy108")}
               </button>
-              <button
-                className="button button--primary"
-                type="button"
-                onClick={() => onTrySkill(selected)}
-              >
-                Try
-              </button>
+              {canPrepare(selected) ? (
+                <button
+                  className="button button--primary"
+                  data-testid="prepare-workflow-detail"
+                  type="button"
+                  onClick={() => onTrySkill(selected)}
+                >
+                  {t("workflow.prepare")}
+                </button>
+              ) : null}
             </>
           }
           backLabel="All skills"
@@ -84,14 +94,11 @@ export function SkillsTab({
         >
           <p className="resource-detail__description">{selected.description}</p>
           <SettingsGroup>
-            <SettingsRow
-              title="Slash command"
-              description="Type it in the composer to run the skill."
-            >
+            <SettingsRow title={t("local.copy125")} description={t("local.copy126")}>
               <code className="resource-detail__code">{selected.slashCommand}</code>
             </SettingsRow>
             <SettingsRow
-              title="Model invocation"
+              title={t("local.copy127")}
               description={
                 selected.disableModelInvocation
                   ? "Only runs when you type its slash command."
@@ -102,7 +109,10 @@ export function SkillsTab({
                 {selected.disableModelInvocation ? "Slash command only" : "Automatic"}
               </span>
             </SettingsRow>
-            <SettingsRow title="Location" description={sourceScopeGroupLabel(selected.scope)}>
+            <SettingsRow
+              title={t("local.copy110")}
+              description={sourceScopeGroupLabel(selected.scope)}
+            >
               <code className="resource-detail__code" title={selected.filePath}>
                 {displayPath(selected.filePath, workspace.path)}
               </code>
@@ -118,6 +128,8 @@ export function SkillsTab({
 function groupSkills(
   skills: readonly RuntimeSkillRecord[],
   onToggleSkill: (filePath: string, enabled: boolean) => void,
+  canPrepare: (skill: RuntimeSkillRecord) => boolean,
+  onTrySkill: (skill: RuntimeSkillRecord) => void,
 ): readonly ResourceListGroup[] {
   return GROUP_ORDER.map((label) => ({
     label,
@@ -128,6 +140,7 @@ function groupSkills(
         title: titleCase(skill.name),
         description: skill.description,
         enabled: skill.enabled,
+        onPrepare: canPrepare(skill) ? () => onTrySkill(skill) : undefined,
         onToggle: (enabled: boolean) => onToggleSkill(skill.filePath, enabled),
       })),
   })).filter((group) => group.items.length > 0);

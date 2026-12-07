@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n";
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
 import {
   formatShortcut,
@@ -6,7 +7,7 @@ import {
 } from "../../../contracts/ipc";
 import { toolRefId, type TaskWorkbenchTemplate, type ToolRef } from "../../../contracts/workbench";
 import type { DesktopExtensionViewInfo } from "../../../contracts/extension-views";
-import { CloseIcon, ExtensionIcon, PlusIcon, SidePanelIcon } from "../../ui/icons";
+import { CloseIcon, ExtensionIcon, PlusIcon, SearchIcon, SidePanelIcon } from "../../ui/icons";
 import { BUILTIN_TOOL_ENTRIES, BUILTIN_TOOLS } from "./builtin-tools";
 import { WorkbenchResizeHandle } from "./workbench-resize-handle";
 import { activeWorkbenchTool } from "./workbench-state";
@@ -22,6 +23,7 @@ interface WorkbenchProps {
   readonly onActivateTool: (toolId: string) => void;
   readonly onCloseTool: (toolId: string) => void;
   readonly onShowChooser: () => void;
+  readonly onSearchFiles: () => void;
   readonly children?: ReactNode;
   readonly error?: string;
   readonly loading?: boolean;
@@ -52,6 +54,7 @@ export function Workbench({
   onActivateTool,
   onCloseTool,
   onShowChooser,
+  onSearchFiles,
   children,
   error,
   loading = false,
@@ -61,9 +64,14 @@ export function Workbench({
   extensionViewsError = "",
   onReloadExtensionViews,
 }: WorkbenchProps) {
+  const { t } = useTranslation();
+
   const panelId = useId();
   const addRef = useRef<HTMLButtonElement | null>(null);
   const tabRefs = useRef(new Map<string, HTMLButtonElement>());
+  const modifier = platform === "darwin" ? "Meta" : "Control";
+  const searchLabel = t("workspace.searchFiles");
+  const searchShortcut = formatShortcut(platform, "P");
   const activeTool = activeWorkbenchTool(view);
   const activeExtension =
     activeTool?.kind === "extension"
@@ -129,14 +137,22 @@ export function Workbench({
 
   return (
     <aside
-      aria-label="Side workspace"
+      aria-label={t("local.copy226")}
       className="workbench side-panel"
       data-testid="workbench"
       id="task-workbench"
     >
       <WorkbenchResizeHandle onResize={onResize} />
       <div className="workbench__tabbar">
-        <div aria-label="Workspace tools" className="workbench__tabs" role="tablist">
+        {view.selection.kind === "chooser" ? (
+          <div className="workbench__start-label">
+            <span className="workbench__mark" aria-hidden="true">
+              π
+            </span>
+            {t("workspace.launcher")}
+          </div>
+        ) : null}
+        <div aria-label={t("local.copy227")} className="workbench__tabs" role="tablist">
           {view.tools.map((tool, index) => {
             const toolId = toolRefId(tool);
             const label =
@@ -146,6 +162,9 @@ export function Workbench({
                   )?.title ?? workbenchToolLabel(tool))
                 : workbenchToolLabel(tool);
             const selected = view.selection.kind === "tool" && view.selection.toolId === toolId;
+            const displayLabel =
+              tool.kind === "extension" ? label : t(`workspace.tool.${tool.kind}`);
+            const closeLabel = t("workspace.closeTab", { tool: displayLabel });
             const slot = index < SIDE_PANEL_TAB_SHORTCUT_SLOT_COUNT ? index + 1 : undefined;
             const shortcut = slot ? getSidePanelTabShortcutLabel(platform, slot) : undefined;
             return (
@@ -170,7 +189,7 @@ export function Workbench({
                   }}
                   role="tab"
                   tabIndex={selected || (view.selection.kind === "chooser" && index === 0) ? 0 : -1}
-                  title={shortcut ? `${label} (${shortcut})` : label}
+                  title={shortcut ? `${displayLabel} (${shortcut})` : displayLabel}
                   type="button"
                 >
                   {tabHintsVisible && shortcut ? (
@@ -180,15 +199,15 @@ export function Workbench({
                   ) : (
                     <ToolIcon tool={tool} />
                   )}
-                  <span>{label}</span>
+                  <span>{displayLabel}</span>
                 </button>
                 <button
-                  aria-label={`Close ${label} tab`}
+                  aria-label={closeLabel}
                   className="workbench__tab-close icon-button"
                   disabled={loading}
                   onClick={() => closeAndFocus(toolId)}
                   tabIndex={-1}
-                  title={`Close ${label} tab`}
+                  title={closeLabel}
                   type="button"
                 >
                   <CloseIcon />
@@ -197,27 +216,39 @@ export function Workbench({
             );
           })}
         </div>
+        {view.selection.kind === "tool" ? (
+          <button
+            aria-keyshortcuts={`${modifier}+P`}
+            aria-label={searchLabel}
+            className="workbench__add icon-button"
+            onClick={onSearchFiles}
+            title={`${searchLabel} (${searchShortcut})`}
+            type="button"
+          >
+            <SearchIcon />
+          </button>
+        ) : null}
         <button
-          aria-keyshortcuts={`${platform === "darwin" ? "Meta" : "Control"}+T`}
-          aria-label="Add tab"
+          aria-keyshortcuts={`${modifier}+T`}
+          aria-label={t("local.copy228")}
           className="workbench__add icon-button"
           data-testid="workbench-add-tab"
           disabled={loading}
           onClick={onShowChooser}
           ref={addRef}
-          title={`Add tab (${formatShortcut(platform, "T")})`}
+          title={`${t("local.copy228")} (${formatShortcut(platform, "T")})`}
           type="button"
         >
           <PlusIcon />
         </button>
         <button
-          aria-label="Toggle side panel"
+          aria-label={t("local.copy013")}
           aria-pressed="true"
           aria-controls="task-workbench"
           data-testid="toggle-side-panel"
           className="workbench__add icon-button"
           onClick={onTogglePanel}
-          title="Hide side panel"
+          title={t("local.copy229")}
           type="button"
         >
           <SidePanelIcon />
@@ -228,12 +259,13 @@ export function Workbench({
           <p>{error}</p>
           {loading && onRetryRestore ? (
             <button className="button" onClick={onRetryRestore} type="button">
-              Retry restoring tabs
+              {t("local.copy230")}
             </button>
           ) : null}
         </div>
       ) : null}
       <div
+        aria-busy={loading}
         aria-labelledby={activeTool ? tabId(toolRefId(activeTool)) : undefined}
         className="workbench__content"
         id={panelId}
@@ -241,49 +273,56 @@ export function Workbench({
       >
         {loading ? (
           <p className="workbench__loading" role="status">
-            {error
-              ? "Saved tabs are unavailable until restoration succeeds."
-              : "Restoring tool tabs…"}
+            <span className="workbench__status-dot" data-error={!!error} aria-hidden="true" />
+            {error ? t("workspace.restorePending") : t("workspace.restoring")}
           </p>
         ) : view.selection.kind === "chooser" ? (
           <div className="workbench__chooser" data-testid="workbench-chooser">
-            <h2>Open a tool</h2>
-            <p>Keep the tools you need alongside your conversation.</p>
-            {BUILTIN_TOOL_ENTRIES.map(({ kind, label, description, Icon, shortcutKey }) => (
-              <button
-                aria-keyshortcuts={
-                  shortcutKey
-                    ? `${platform === "darwin" ? "Meta" : "Control"}+${shortcutKey}`
-                    : undefined
-                }
-                aria-label={label}
-                className="workbench__choice"
-                key={kind}
-                onClick={() => onOpenTool({ kind })}
-                type="button"
-              >
-                <span className="workbench__choice-icon">
-                  <Icon />
-                </span>
-                <span className="workbench__choice-copy">
-                  <strong>{label}</strong>
-                  <span>{description}</span>
-                </span>
-                {shortcutKey ? (
-                  <kbd className="workbench__choice-shortcut">
-                    {formatShortcut(platform, shortcutKey)}
-                  </kbd>
-                ) : null}
-              </button>
-            ))}
-            <h3 className="workbench__extension-heading">Extension views</h3>
-            {extensionViewsLoading ? <p role="status">Loading extension views…</p> : null}
+            <button
+              aria-keyshortcuts={`${modifier}+P`}
+              className="workbench__search"
+              type="button"
+              onClick={onSearchFiles}
+            >
+              <SearchIcon />
+              <span>{searchLabel}</span>
+              <kbd aria-hidden="true">{searchShortcut}</kbd>
+            </button>
+            <h2>{t("workspace.openTool")}</h2>
+            <div className="workbench__quick-tools">
+              {BUILTIN_TOOL_ENTRIES.map(({ kind, label, Icon, shortcutKey }) => (
+                <button
+                  aria-keyshortcuts={shortcutKey ? `${modifier}+${shortcutKey}` : undefined}
+                  aria-label={label}
+                  className="workbench__choice"
+                  data-workbench-tool={kind}
+                  key={kind}
+                  onClick={() => onOpenTool({ kind })}
+                  type="button"
+                >
+                  <span className="workbench__choice-icon">
+                    <Icon />
+                  </span>
+                  <span className="workbench__choice-copy">
+                    <strong>{t(`workspace.tool.${kind}`)}</strong>
+                    <span>{t(`workspace.toolDescription.${kind}`)}</span>
+                  </span>
+                  {shortcutKey ? (
+                    <kbd aria-hidden="true" className="workbench__choice-shortcut">
+                      {formatShortcut(platform, shortcutKey)}
+                    </kbd>
+                  ) : null}
+                </button>
+              ))}
+            </div>
+            <h3 className="workbench__extension-heading">{t("local.copy233")}</h3>
+            {extensionViewsLoading ? <p role="status">{t("local.copy234")}</p> : null}
             {extensionViewsError ? (
               <div role="status">
                 <p>{extensionViewsError}</p>
                 {onReloadExtensionViews ? (
                   <button className="button" type="button" onClick={onReloadExtensionViews}>
-                    Refresh views
+                    {t("local.copy235")}
                   </button>
                 ) : null}
               </div>
@@ -312,13 +351,13 @@ export function Workbench({
                 <span className="workbench__choice-copy">
                   <strong>{extension.title}</strong>
                   {extension.state === "error" ? (
-                    <span>{extension.error ?? "View unavailable"}</span>
+                    <span>{extension.error ?? t("workspace.viewUnavailable")}</span>
                   ) : null}
                 </span>
               </button>
             ))}
             {!extensionViewsLoading && !extensionViewsError && extensionViews.length === 0 ? (
-              <p>Installed extensions can provide additional views here.</p>
+              <p>{t("local.copy236")}</p>
             ) : null}
           </div>
         ) : activeTool?.kind === "extension" && activeExtension?.state !== "ready" ? (
@@ -326,17 +365,13 @@ export function Workbench({
             <ExtensionIcon />
             <h2>
               {extensionViewsLoading
-                ? "Finding this extension view…"
-                : "This extension view is unavailable"}
+                ? t("workspace.findingExtension")
+                : t("workspace.viewUnavailable")}
             </h2>
-            <p>
-              {activeExtension?.error ||
-                extensionViewsError ||
-                "Your saved tab is retained. Extension commands can still be used when installed."}
-            </p>
+            <p>{activeExtension?.error || extensionViewsError || t("workspace.viewRetained")}</p>
             {!extensionViewsLoading && onReloadExtensionViews ? (
               <button className="button" type="button" onClick={onReloadExtensionViews}>
-                Refresh views
+                {t("local.copy235")}
               </button>
             ) : null}
             <button
@@ -344,7 +379,7 @@ export function Workbench({
               onClick={() => closeAndFocus(toolRefId(activeTool))}
               type="button"
             >
-              Close tab
+              {t("local.copy237")}
             </button>
           </div>
         ) : (

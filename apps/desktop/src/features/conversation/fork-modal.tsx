@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n";
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { NewThreadEnvironment } from "../../../contracts/desktop-state";
 import { trapDialogFocus } from "../../ui/dialog-focus";
@@ -21,6 +22,8 @@ export function ForkModal({
   onClose,
   onSubmit,
 }: ForkModalProps) {
+  const { t } = useTranslation();
+
   const [environment, setEnvironment] = useState<NewThreadEnvironment>("local");
   const dialogRef = useRef<HTMLDivElement | null>(null);
 
@@ -61,11 +64,11 @@ export function ForkModal({
       >
         <div className="tree-modal__header">
           <div>
-            <div className="tree-modal__eyebrow">Fork conversation</div>
-            <h2 className="tree-modal__title">Start a new thread</h2>
+            <div className="tree-modal__eyebrow">{t("local.copy048")}</div>
+            <h2 className="tree-modal__title">{t("local.copy049")}</h2>
           </div>
           <button
-            aria-label="Close fork modal"
+            aria-label={t("local.copy050")}
             className="tree-modal__close"
             disabled={submitting}
             type="button"
@@ -82,11 +85,7 @@ export function ForkModal({
         ) : null}
 
         <div className="tree-modal__summary-step">
-          <div className="tree-modal__summary-copy">
-            Forks the conversation up to and including this response into a new sidebar thread with
-            an empty composer, so you can continue it in a different direction. The original thread
-            stays untouched.
-          </div>
+          <div className="tree-modal__summary-copy">{t("local.copy051")}</div>
 
           {messagePreview ? (
             <div className="fork-modal__preview" data-testid="fork-modal-preview">
@@ -97,7 +96,7 @@ export function ForkModal({
           <div
             className="new-thread__environment-group"
             role="radiogroup"
-            aria-label="Fork environment"
+            aria-label={t("local.copy052")}
           >
             <button
               aria-pressed={environment === "local"}
@@ -106,7 +105,7 @@ export function ForkModal({
               type="button"
               onClick={() => setEnvironment("local")}
             >
-              <span>Same worktree</span>
+              <span>{t("local.copy053")}</span>
             </button>
             <button
               aria-pressed={environment === "worktree"}
@@ -117,7 +116,7 @@ export function ForkModal({
               type="button"
               onClick={() => setEnvironment("worktree")}
             >
-              <span>New worktree</span>
+              <span>{t("local.copy054")}</span>
             </button>
           </div>
 
@@ -134,7 +133,7 @@ export function ForkModal({
                 type="button"
                 onClick={onClose}
               >
-                Cancel
+                {t("local.copy055")}
               </button>
               <button
                 className="button button--primary"

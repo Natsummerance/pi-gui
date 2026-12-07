@@ -1,5 +1,5 @@
 import { mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { expect, test } from "@playwright/test";
 import {
   createNamedThread,
@@ -7,12 +7,14 @@ import {
   launchDesktop,
   makeUserDataDir,
   makeWorkspace,
+  selectSession,
 } from "../helpers/electron-app";
 
 test("shows skills and settings surfaces from runtime data", async () => {
   test.setTimeout(60_000);
   const userDataDir = await makeUserDataDir();
   const workspacePath = await makeWorkspace("skills-settings-workspace");
+  const draftWorkspace = await makeWorkspace("workflow-original-draft");
   await mkdir(join(workspacePath, ".agents", "skills", "demo-skill"), { recursive: true });
   await writeFile(
     join(workspacePath, ".agents", "skills", "demo-skill", "SKILL.md"),
@@ -29,24 +31,30 @@ Use this skill when the user wants a short demo workflow.
   );
 
   const harness = await launchDesktop(userDataDir, {
-    initialWorkspaces: [workspacePath],
+    initialWorkspaces: [workspacePath, draftWorkspace],
     testMode: "background",
   });
 
   try {
     const window = await harness.firstWindow();
-    await createNamedThread(window, "Skill test session");
+    await createNamedThread(window, "Skill test session", { workspaceName: basename(draftWorkspace) });
+    await window.getByTestId("composer").fill("Keep this existing draft");
 
     await window.getByRole("button", { name: "Skills", exact: true }).click();
     await expect(window.getByTestId("skills-surface")).toBeVisible();
+    await window.locator(".view-header__actions select").selectOption({ label: basename(workspacePath) });
     await expect(window.getByTestId("skills-list")).toContainText("Demo Skill");
-    await window.getByRole("button", { name: /Demo Skill/i }).click();
+    await window.getByRole("button", { name: /^Demo Skill/i }).click();
     await expect(window.locator(".skill-detail")).toContainText("/skill:demo-skill");
 
-    await window.getByRole("button", { name: "Try", exact: true }).click();
+    await window.getByTestId("prepare-workflow-detail").click();
     await expect(window.getByRole("button", { name: "Threads", exact: true })).toBeVisible();
-    await expect(window.getByTestId("composer")).toHaveValue("/skill:demo-skill ");
+    await expect(window.getByTestId("new-thread-composer")).toHaveValue("/skill:demo-skill ");
+    await expect(window.locator(".new-thread__workspace option:checked")).toHaveText(basename(workspacePath));
+    await selectSession(window, "Skill test session");
+    await expect(window.getByTestId("composer")).toHaveValue("Keep this existing draft");
 
+    await createNamedThread(window, "Skill menu fixture", { workspaceName: basename(workspacePath) });
     await window.getByRole("button", { name: "Settings", exact: true }).click();
     await expect(window.locator(".settings-view")).toBeVisible();
     await expect(window.getByText("Notifications", { exact: true })).toBeVisible();
@@ -109,6 +117,7 @@ test("skills and extensions live inside settings as one tabbed page", async () =
     await expect(rowSwitch).toBeChecked();
     await rowSwitch.click();
     await expect(rowSwitch).not.toBeChecked();
+    await expect(list.getByRole("button", { name: "Prepare Demo Skill in a new thread" })).toHaveCount(0);
 
     const row = list.getByRole("button", { name: /Demo Skill/ });
     await row.click();

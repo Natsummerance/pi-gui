@@ -7,6 +7,7 @@ import {
   launchDesktop,
   makeUserDataDir,
   makeWorkspace,
+  waitForTimelineLayout,
   waitForWorkspaceByPath,
 } from "../helpers/electron-app";
 import { appendMessagesToSessionFile, sessionFilePathFromCatalog } from "../helpers/session-file";
@@ -24,9 +25,18 @@ const markdownResponse = [
   "",
   "```ts",
   'const rendered: string = "markdown";',
+  `// ${"A wide source line should stay inside its block. ".repeat(5)}`,
   "```",
   "",
   "Open the [issue](https://github.com/minghinmatthewlam/pi-gui/issues/19).",
+  "",
+  "Keep the original HTML visible as text: <em>literal markup</em>.",
+  "",
+  "## Sources",
+  "",
+  "This claim has a source.[^source]",
+  "",
+  "[^source]: The reference stays in the current conversation.",
 ].join("\n");
 
 const tableResponse = [
@@ -59,6 +69,7 @@ test("renders markdown formatting in assistant responses", async () => {
   try {
     const window = await firstRun.firstWindow();
     await waitForWorkspaceByPath(window, workspacePath);
+    await window.evaluate(() => localStorage.setItem("pi-gui:locale", "en"));
     await createNamedThread(window, "Markdown proof thread");
     const state = await getDesktopState(window);
     workspaceId = state.selectedWorkspaceId;
@@ -89,15 +100,53 @@ test("renders markdown formatting in assistant responses", async () => {
     ).toBeVisible();
     await expect(messageRow.locator("strong")).toHaveText("strong text");
     await expect(messageRow.locator("em")).toHaveText("emphasis");
+    await expect(messageRow).toContainText("<em>literal markup</em>");
     await expect(messageRow.locator(":not(pre) > code")).toHaveText("inline code");
     await expect(messageRow.locator("ul > li")).toHaveText(["First bullet", "Second bullet"]);
-    await expect(messageRow.locator("ol > li")).toHaveText([
+    await expect(messageRow.locator(".message__content > ol > li")).toHaveText([
       "First numbered item",
       "Second numbered item",
     ]);
-    await expect(messageRow.locator("pre code")).toContainText(
-      'const rendered: string = "markdown";',
+    const content = messageRow.locator(".message__content");
+    const block = messageRow.locator(".message-code");
+    const code = block.locator("pre code");
+    const expectedCode = markdownResponse.split("```ts\n")[1]?.split("\n```")[0];
+    await expect(code).toContainText('const rendered: string = "markdown";');
+    await expect(code.locator("span[style]").first()).toBeVisible();
+    expect(await code.textContent()).toBe(expectedCode);
+    expect(await content.textContent()).not.toContain("Copy code");
+
+    // Observe what the action writes without changing the host clipboard.
+    await window.evaluate(() => {
+      Object.defineProperty(navigator.clipboard, "writeText", {
+        configurable: true,
+        value: (value: string) => {
+          document.body.dataset.markdownCopied = value;
+          return Promise.resolve();
+        },
+      });
+    });
+    await waitForTimelineLayout(window);
+    await block.getByRole("button", { name: "Copy code" }).click();
+    await expect(block.getByRole("button", { name: "Code copied" })).toBeVisible();
+    await expect(window.locator("body")).toHaveAttribute(
+      "data-markdown-copied",
+      expectedCode ?? "",
     );
+    const pre = block.locator("pre");
+    await expect(pre).toHaveCSS("white-space", "pre");
+    const wrap = block.getByRole("button", { name: "Wrap code lines" });
+    await wrap.click();
+    await expect(wrap).toHaveAttribute("aria-pressed", "true");
+    await expect(pre).toHaveCSS("white-space", "pre-wrap");
+
+    await waitForTimelineLayout(window);
+    const footnote = messageRow.locator("sup a");
+    const reference = messageRow.locator(".footnotes li");
+    await footnote.click();
+    await expect(reference).toBeFocused();
+    await reference.getByRole("link", { name: "Back to reference" }).click();
+    await expect(footnote).toBeFocused();
 
     const issueLink = messageRow.getByRole("link", { name: "issue" });
     await expect(issueLink).toHaveAttribute(
@@ -106,6 +155,12 @@ test("renders markdown formatting in assistant responses", async () => {
     );
     await expect(messageRow).not.toContainText("## Markdown rendering proof");
     await expect(messageRow).not.toContainText("```ts");
+    const outline = messageRow.locator(".pi-reader__outline");
+    await waitForTimelineLayout(window);
+    await outline.locator("summary").click();
+    await waitForTimelineLayout(window);
+    await outline.getByRole("button", { name: "Sources", exact: true }).click();
+    await expect(messageRow.getByRole("heading", { name: "Sources", exact: true })).toBeFocused();
 
     if (proofDir) {
       await window.screenshot({

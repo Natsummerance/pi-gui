@@ -40,6 +40,8 @@ export interface RuntimeModelRecord {
   readonly available: boolean;
   readonly authType: RuntimeAuthType;
   readonly reasoning: boolean;
+  /** Actual pi model capabilities; prevents menus offering unsupported levels. */
+  readonly thinkingLevels?: readonly string[];
   readonly supportsImages: boolean;
   readonly scope: RuntimeModelScope;
 }

@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   DiffPanelFileRequest,
@@ -47,6 +48,8 @@ export function DiffPanel({
   onSelectionChange,
   onOpenFile,
 }: DiffPanelProps) {
+  const { t } = useTranslation();
+
   const scopeKey = JSON.stringify(selection.scope);
   const requestedScope = useMemo(() => selection.scope, [scopeKey]);
   const queryKey = JSON.stringify([workspaceId, sessionId, selection.workspaceId, scopeKey]);
@@ -425,10 +428,10 @@ export function DiffPanel({
       : [];
 
   return (
-    <section className="side-panel diff-panel review-panel" aria-label="Review">
+    <section className="side-panel diff-panel review-panel" aria-label={t("local.copy091")}>
       <div className="review-panel__toolbar">
         <ReviewMenu
-          label="Review scope"
+          label={t("local.copy186")}
           value={SCOPE_LABELS[selectedScope]}
           buttonClassName="review-panel__scope"
           buttonContent={<ChevronDownIcon />}
@@ -449,14 +452,14 @@ export function DiffPanel({
           className="icon-button review-panel__tool"
           type="button"
           onClick={refresh}
-          aria-label="Refresh"
-          title="Refresh comparison"
+          aria-label={t("local.copy095")}
+          title={t("local.copy187")}
           disabled={loading}
         >
           <RefreshIcon />
         </button>
         <ReviewMenu
-          label="Review options"
+          label={t("local.copy188")}
           buttonClassName="icon-button review-panel__tool"
           buttonContent={<MoreIcon />}
           align="end"
@@ -510,10 +513,10 @@ export function DiffPanel({
               });
           }}
         >
-          <label htmlFor="review-base-ref">Base</label>
+          <label htmlFor="review-base-ref">{t("local.copy189")}</label>
           <input
             id="review-base-ref"
-            aria-label="Base branch"
+            aria-label={t("local.copy190")}
             value={baseDraft}
             onChange={(event) => setBaseDraft(event.target.value)}
             placeholder={
@@ -523,7 +526,7 @@ export function DiffPanel({
             }
           />
           <button type="submit" className="button" disabled={loading}>
-            Compare
+            {t("local.copy191")}
           </button>
         </form>
       ) : null}
@@ -533,7 +536,7 @@ export function DiffPanel({
         <div className="diff-panel__viewer review-panel__viewer">
           {loading || !result ? (
             <div className="diff-panel__empty" role="status">
-              Loading comparison…
+              {t("local.copy192")}
             </div>
           ) : result.state !== "available" ? (
             <div
@@ -543,7 +546,7 @@ export function DiffPanel({
             >
               <p>{result.message}</p>
               <button className="button" type="button" onClick={refresh}>
-                Retry
+                {t("local.copy193")}
               </button>
             </div>
           ) : result.files.length === 0 ? (
@@ -553,9 +556,7 @@ export function DiffPanel({
                 : "No changes"}
             </div>
           ) : !selectedFile ? (
-            <div className="diff-panel__empty">
-              This file is not part of the selected comparison.
-            </div>
+            <div className="diff-panel__empty">{t("local.copy194")}</div>
           ) : (
             <>
               <div className="review-panel__file-header">
@@ -576,8 +577,8 @@ export function DiffPanel({
                   <button
                     className="icon-button review-panel__open-file"
                     type="button"
-                    aria-label="Open in Files"
-                    title="Open in Files"
+                    aria-label={t("local.copy195")}
+                    title={t("local.copy195")}
                     onClick={() => openCurrentFile(result, selectedFile)}
                   >
                     <FileIcon />
@@ -586,12 +587,13 @@ export function DiffPanel({
               </div>
               {selectedFile.previousPath ? (
                 <div className="review-panel__rename">
-                  Renamed from {formatPathForDisplay(selectedFile.previousPath)}
+                  {t("local.copy196")}
+                  {formatPathForDisplay(selectedFile.previousPath)}
                 </div>
               ) : null}
               <div className="review-panel__patches">
                 {fileLoading ? (
-                  <div className="diff-panel__empty">Loading diff…</div>
+                  <div className="diff-panel__empty">{t("local.copy197")}</div>
                 ) : displayedFileResult?.state === "available" ? (
                   <>
                     <CoverageNotice coverage={displayedFileResult.coverage} />
@@ -599,7 +601,10 @@ export function DiffPanel({
                       <p className="review-panel__summary">{displayedFileResult.summary}</p>
                     ) : null}
                     {displayedFileResult.patch ? (
-                      <section className="review-panel__patch-section" aria-label="Diff">
+                      <section
+                        className="review-panel__patch-section"
+                        aria-label={t("local.copy198")}
+                      >
                         <InlineDiff
                           diff={displayedFileResult.patch}
                           language={extensionToLanguage(selectedFile.path)}
@@ -607,13 +612,13 @@ export function DiffPanel({
                         />
                       </section>
                     ) : displayedFileResult.summary ? null : (
-                      <p className="diff-panel__empty">No text diff is available for this file.</p>
+                      <p className="diff-panel__empty">{t("local.copy199")}</p>
                     )}
                   </>
                 ) : displayedFileResult ? (
                   <ReviewIssueBanner issue={displayedFileResult} onRefresh={refresh} />
                 ) : (
-                  <div className="diff-panel__empty">Loading diff…</div>
+                  <div className="diff-panel__empty">{t("local.copy197")}</div>
                 )}
               </div>
             </>
@@ -710,6 +715,8 @@ function ReviewIssueBanner({
   readonly issue: ReviewIssue;
   readonly onRefresh: () => void;
 }) {
+  const { t } = useTranslation();
+
   return (
     <div
       className="review-panel__issue"
@@ -718,13 +725,15 @@ function ReviewIssueBanner({
     >
       <p>{issue.message}</p>
       <button className="button" type="button" onClick={onRefresh}>
-        {issue.state === "stale" ? "Refresh comparison" : "Retry"}
+        {issue.state === "stale" ? t("local.copy187") : t("local.copy193")}
       </button>
     </div>
   );
 }
 
 function CoverageNotice({ coverage }: { readonly coverage: ReviewCoverage }) {
+  const { t } = useTranslation();
+
   if (coverage.state === "complete" && coverage.notes.length === 0) return null;
   return (
     <details className="review-panel__coverage" data-testid="review-coverage">
@@ -738,7 +747,7 @@ function CoverageNotice({ coverage }: { readonly coverage: ReviewCoverage }) {
           ))}
         </ul>
       ) : (
-        <p>Some changes could not be included.</p>
+        <p>{t("local.copy200")}</p>
       )}
     </details>
   );

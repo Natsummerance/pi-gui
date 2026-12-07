@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n";
 import { useMemo, useState } from "react";
 import type {
   DesktopAppState,
@@ -41,6 +42,8 @@ export function ScheduledTasksView({
   onCreateWithPi,
   onOpenEditor,
 }: ScheduledTasksViewProps) {
+  const { t } = useTranslation();
+
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<ScheduledTaskFilter>("all");
   const [createOpen, setCreateOpen] = useState(false);
@@ -51,10 +54,8 @@ export function ScheduledTasksView({
     <section className="canvas scheduled-tasks-view" data-testid="scheduled-tasks-view">
       <header className="view-header">
         <div>
-          <h1 className="view-header__title">Scheduled tasks</h1>
-          <p className="view-header__body">
-            Ask pi to schedule tasks, set reminders, or monitor for updates.
-          </p>
+          <h1 className="view-header__title">{t("local.copy146")}</h1>
+          <p className="view-header__body">{t("local.copy147")}</p>
         </div>
         <div className="view-header__actions">
           <div className="scheduled-create">
@@ -66,7 +67,7 @@ export function ScheduledTasksView({
               aria-expanded={createOpen}
               onClick={() => setCreateOpen((open) => !open)}
             >
-              Create
+              {t("local.copy148")}
             </button>
             {createOpen ? (
               <div className="workspace-menu scheduled-create__menu" role="menu">
@@ -79,7 +80,7 @@ export function ScheduledTasksView({
                     onCreateWithPi();
                   }}
                 >
-                  Create with pi
+                  {t("local.copy149")}
                 </button>
                 <button
                   className="workspace-menu__item"
@@ -90,7 +91,7 @@ export function ScheduledTasksView({
                     onOpenEditor({ mode: "create" });
                   }}
                 >
-                  Set up manually
+                  {t("local.copy150")}
                 </button>
               </div>
             ) : null}
@@ -100,10 +101,10 @@ export function ScheduledTasksView({
 
       <div className="scheduled-toolbar">
         <input
-          aria-label="Search scheduled tasks"
+          aria-label={t("local.copy151")}
           className="skills-search"
           data-testid="scheduled-task-search"
-          placeholder="Search"
+          placeholder={t("local.copy152")}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
@@ -128,9 +129,11 @@ export function ScheduledTasksView({
 
       {visible.length === 0 ? (
         <div className="empty-panel" data-testid="scheduled-tasks-empty">
-          <h2>{filter === "active" ? "No active scheduled tasks" : "No scheduled tasks"}</h2>
+          <h2>
+            {filter === t("local.copy058") ? "No active scheduled tasks" : "No scheduled tasks"}
+          </h2>
           <p>
-            {filter === "active"
+            {filter === t("local.copy058")
               ? "Scheduled tasks run on this device while pi-gui is open. They do not run in the cloud or after you quit."
               : "Create a task manually or ask pi to set one up."}
           </p>
@@ -181,7 +184,7 @@ export function ScheduledTasksView({
                           });
                         }}
                       >
-                        Resume
+                        {t("local.copy153")}
                       </button>
                     ) : task.status !== "completed" ? (
                       <button
@@ -196,7 +199,7 @@ export function ScheduledTasksView({
                           });
                         }}
                       >
-                        Pause
+                        {t("local.copy154")}
                       </button>
                     ) : null}
                     <button
@@ -207,7 +210,7 @@ export function ScheduledTasksView({
                         onOpenEditor({ mode: "edit", taskId: task.id });
                       }}
                     >
-                      Edit
+                      {t("local.copy063")}
                     </button>
                     <button
                       className="workspace-menu__item workspace-menu__item--danger"
@@ -221,7 +224,7 @@ export function ScheduledTasksView({
                         });
                       }}
                     >
-                      Delete
+                      {t("local.copy064")}
                     </button>
                   </div>
                 ) : null}

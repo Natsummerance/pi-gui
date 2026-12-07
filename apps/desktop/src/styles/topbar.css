@@ -1,6 +1,5 @@
 /* =============================================================================
- * Topbar — compact window chrome above the transcript/canvas.
- * Extracted from main.css; tuned to Codex-dense vertical rhythm.
+ * Topbar — compact window chrome above the transcript and editor.
  * ========================================================================== */
 
 .topbar {
@@ -21,6 +20,32 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
+}
+
+.topbar__workspace-crumb {
+  min-width: 0;
+  flex: 0 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.topbar__workspace-icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--overlay-subtle);
+  color: var(--muted-strong);
+}
+
+.topbar__workspace-icon svg,
+.topbar__separator svg {
+  width: 13px;
+  height: 13px;
 }
 
 .topbar__workspace,
@@ -47,6 +72,9 @@
 }
 
 .topbar__separator {
+  flex: none;
+  display: grid;
+  place-items: center;
   color: var(--muted-soft);
 }
 
@@ -306,7 +334,7 @@
   padding-left: 0;
 }
 
-.topbar__title:has(.chat-header__title) .topbar__workspace {
+.topbar__title:has(.chat-header__title) .topbar__workspace-crumb {
   flex-shrink: 3;
 }
 

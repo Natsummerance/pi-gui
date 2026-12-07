@@ -147,18 +147,18 @@ test("maintenance: skills, pin, thread list, worktree, queued follow-ups", async
       await expect(runningRow).toHaveAttribute("data-sidebar-indicator", "running");
       await checkpoint("navigation-pin");
     });
-    await test.step("Browse a workspace skill and insert it with Try", async () => {
+    await test.step("Prepare a workspace skill in a new thread", async () => {
       await page.getByRole("button", { name: "Skills", exact: true }).click();
       await expect(page.getByTestId("skills-surface")).toBeVisible();
       await expect(page.getByTestId("skills-list")).toContainText("Demo Skill");
-      await page.getByRole("button", { name: /Demo Skill/i }).click();
+      await page.getByRole("button", { name: /^Demo Skill/i }).click();
       await expect(page.locator(".skill-detail")).toContainText("/skill:demo-skill");
-      await page.getByRole("button", { name: "Try", exact: true }).click();
-      await expect(page.getByTestId("composer")).toHaveValue("/skill:demo-skill ");
+      await page.getByTestId("prepare-workflow-detail").click();
+      await expect(page.getByTestId("new-thread-composer")).toHaveValue("/skill:demo-skill ");
       await checkpoint("skills-try");
     });
     await test.step("Match a skill slash command by alias", async () => {
-      const composer = page.getByTestId("composer");
+      const composer = page.getByTestId("new-thread-composer");
       const slashMenu = page.getByTestId("slash-menu");
       await composer.fill("/plan");
       await expect(slashMenu).toContainText("Plan Loop");

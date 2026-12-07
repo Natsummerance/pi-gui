@@ -1,15 +1,15 @@
 import { expect, test } from "@playwright/test";
-import type { TranscriptMessage } from "../../contracts/timeline-types";
+import type { TimelineTranscriptItem, TimelineToolCall } from "../../contracts/timeline-types";
 import { buildDisplayTimelineItems } from "../../src/features/conversation/timeline-turns";
 
 const base = Date.parse("2026-09-24T12:00:00.000Z");
 const at = (seconds: number) => new Date(base + seconds * 1000).toISOString();
 
-function message(id: string, role: "user" | "assistant", seconds: number): TranscriptMessage {
+function message(id: string, role: "user" | "assistant", seconds: number): TimelineTranscriptItem {
   return { kind: "message", id, role, text: id, createdAt: at(seconds) };
 }
 
-function tool(id: string, seconds: number): TranscriptMessage {
+function tool(id: string, seconds: number): TimelineToolCall {
   return {
     kind: "tool",
     id,
@@ -21,7 +21,7 @@ function tool(id: string, seconds: number): TranscriptMessage {
   };
 }
 
-const ids = (transcript: readonly TranscriptMessage[], lastTurnRunning = false) =>
+const ids = (transcript: readonly TimelineTranscriptItem[], lastTurnRunning = false) =>
   buildDisplayTimelineItems(transcript, { lastTurnRunning }).map((item) => item.id);
 
 test("the marker sits directly above the turn's final assistant reply", () => {
@@ -155,4 +155,31 @@ test("the working line follows the running turn's newest row and carries the run
   });
   expect(grown.map((item) => item.id)).toEqual(["u1", "a1", "t1", "t2", "working-indicator"]);
   expect(ids(transcript)).not.toContain("working-indicator");
+});
+
+test("a prompt groups actual usage across tool-only and final model calls", () => {
+  const rows = buildDisplayTimelineItems([
+    { kind: "message", id: "prompt", role: "user", text: "Start", createdAt: at(0) },
+    {
+      kind: "model-usage",
+      id: "call-1",
+      createdAt: at(0),
+      durationMs: 2000,
+      tokens: { input: 30, output: 3, cacheRead: 60, cacheWrite: 2 },
+    },
+    tool("bash", 2),
+    { kind: "message", id: "answer", role: "assistant", text: "Done", createdAt: at(4) },
+    {
+      kind: "model-usage",
+      id: "call-2",
+      createdAt: at(4),
+      durationMs: 3500,
+      tokens: { input: 40, output: 7, cacheRead: 80, cacheWrite: 0 },
+    },
+  ]);
+  expect(rows.map(({ id }) => id)).toEqual(["prompt", "bash", "turn-marker:prompt", "answer"]);
+  expect(rows[2]).toMatchObject({
+    durationMs: 7500,
+    tokens: { input: 70, output: 10, cacheRead: 140, cacheWrite: 2 },
+  });
 });

@@ -38,6 +38,11 @@
   grid-template-rows: auto 1fr auto;
   overflow: hidden;
   background: var(--sidebar);
+  background-image: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--accent) 4%, transparent),
+    transparent 44%
+  );
   border-right: 1px solid var(--line);
 }
 
@@ -73,6 +78,10 @@
   font-size: 13px;
   font-weight: var(--font-medium);
   border: 1px solid transparent;
+  transition:
+    background var(--motion-base) var(--ease-out),
+    border-color var(--motion-base) var(--ease-out),
+    color var(--motion-base) var(--ease-out);
 }
 
 .sidebar__nav-item svg {
@@ -83,6 +92,11 @@
 .sidebar__nav-item--active {
   background: var(--overlay-hover);
   border-color: transparent;
+  color: var(--text-strong);
+}
+
+.sidebar__nav-item:not(.sidebar__nav-item--active):hover {
+  background: var(--overlay-subtle);
   color: var(--text-strong);
 }
 
@@ -102,6 +116,20 @@
   align-items: center;
   justify-content: flex-start;
   gap: 8px;
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color var(--motion-base) var(--ease-out),
+    box-shadow var(--motion-base) var(--ease-out);
+}
+
+.sidebar__new:hover:not(:disabled) {
+  border-color: var(--focus-ring-border);
+}
+
+.sidebar__new-shortcut {
+  margin-inline-start: auto;
+  color: var(--muted-soft);
+  font: var(--text-xs) var(--font-ui);
 }
 
 .sidebar__new:disabled,
@@ -626,6 +654,21 @@
   color: var(--text-strong);
 }
 
+.session-row--active::before {
+  content: "";
+  position: absolute;
+  inset-block: 7px;
+  inset-inline-start: -1px;
+  width: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-rail);
+  pointer-events: none;
+}
+
+.session-row--active .session-row__title {
+  font-weight: var(--font-medium);
+}
+
 .session-row__select {
   width: 100%;
   min-width: 0;
@@ -637,6 +680,7 @@
   text-align: left;
   color: inherit;
   position: relative;
+  border-radius: var(--radius-xs);
 }
 
 .session-row__leading {
@@ -732,7 +776,8 @@
 }
 
 .session-row__trailing {
-  min-width: 0;
+  /* Keep the row's title in the same position when the quick actions appear. */
+  min-width: 52px;
   height: 24px;
   position: relative;
   display: flex;
@@ -749,12 +794,6 @@
   display: flex;
   align-items: center;
   gap: 1px;
-}
-
-.session-row:hover .session-row__trailing,
-.session-row:focus-within .session-row__trailing,
-.session-row--pinned .session-row__trailing {
-  min-width: 52px;
 }
 
 .session-row__trailing:has(.session-row__workspace-icon) {
@@ -997,6 +1036,7 @@
     width: min(var(--sidebar-width), 84vw);
     z-index: 40;
     box-shadow: var(--shadow-xl);
+    animation: sidebar-slide-in var(--motion-slow) var(--ease-out) both;
   }
 
   /* Above main's persistent layers and below the drawer (40); dialog backdrops sit above both. */
@@ -1006,6 +1046,13 @@
     inset: 0;
     z-index: 35;
     background: var(--scrim);
+  }
+}
+
+@keyframes sidebar-slide-in {
+  from {
+    transform: translateX(-12px);
+    opacity: 0;
   }
 }
 

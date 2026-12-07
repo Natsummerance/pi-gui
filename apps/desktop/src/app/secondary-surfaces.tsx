@@ -43,7 +43,7 @@ interface SecondarySurfacesProps {
   readonly onBack: () => void;
   /** Settings and the Skills and extensions page are separate app views. */
   readonly onSelectView: (view: Extract<AppView, "settings" | "skills" | "extensions">) => void;
-  readonly onTrySkill: (command: string) => void;
+  readonly onPrepareWorkflow: (workspaceId: string, prompt: string) => void;
 }
 
 export function SecondarySurfaces({
@@ -62,7 +62,7 @@ export function SecondarySurfaces({
   onSelectExtensionsWorkspace,
   onBack,
   onSelectView,
-  onTrySkill,
+  onPrepareWorkflow,
 }: SecondarySurfacesProps) {
   const { t } = useTranslation();
   // Rebuilt only when the locale changes, so the nav list keeps a stable identity.
@@ -433,7 +433,7 @@ export function SecondarySurfaces({
           onSelectTab={onSelectView}
           onToggleExtension={handleToggleExtension}
           onToggleSkill={handleToggleSkill}
-          onTryCommand={onTrySkill}
+          onPrepareWorkflow={onPrepareWorkflow}
         />
       ) : (
         <SettingsView

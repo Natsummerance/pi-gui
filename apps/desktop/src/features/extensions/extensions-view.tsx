@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n";
 import type { RuntimeExtensionRecord } from "@pi-gui/session-driver/runtime-types";
 import type {
   ExtensionCommandCompatibilityRecord,
@@ -27,6 +28,7 @@ interface ExtensionsTabProps {
   readonly onSelect: (path: string | undefined) => void;
   readonly onToggleExtension: (path: string, enabled: boolean) => void;
   readonly onOpenExtensionFolder: (path: string) => void;
+  readonly onPrepareCommand: (command: string) => void;
 }
 
 export function ExtensionsTab({
@@ -38,6 +40,7 @@ export function ExtensionsTab({
   onSelect,
   onToggleExtension,
   onOpenExtensionFolder,
+  onPrepareCommand,
 }: ExtensionsTabProps) {
   // The list stays mounted under an open detail so expanded groups, scroll and focus survive.
   const list =
@@ -70,6 +73,7 @@ export function ExtensionsTab({
           onOpenExtensionFolder={onOpenExtensionFolder}
           onSelect={onSelect}
           onToggleExtension={onToggleExtension}
+          onPrepareCommand={onPrepareCommand}
         />
       ) : null}
       <div hidden={Boolean(selected)}>{list}</div>
@@ -84,9 +88,12 @@ function ExtensionDetail({
   onSelect,
   onToggleExtension,
   onOpenExtensionFolder,
+  onPrepareCommand,
 }: Omit<ExtensionsTabProps, "extensions" | "searching" | "selected"> & {
   readonly selected: RuntimeExtensionRecord;
 }) {
+  const { t } = useTranslation();
+
   const hasFolder = isFolderExtension(selected);
   const compatibilityRecords = commandCompatibility
     .filter((record) => record.extensionPath === selected.path)
@@ -100,7 +107,7 @@ function ExtensionDetail({
             type="button"
             onClick={() => onOpenExtensionFolder(selected.path)}
           >
-            Open folder
+            {t("local.copy108")}
           </button>
         ) : null
       }
@@ -121,7 +128,7 @@ function ExtensionDetail({
       ) : null}
       <SettingsGroup>
         <SettingsRow
-          title="Source"
+          title={t("local.copy109")}
           description={
             isPiAddonExtension(selected)
               ? "Ships with pi; this switch also applies to pi in the terminal"
@@ -133,22 +140,31 @@ function ExtensionDetail({
           <span className="settings-row__value">{extensionGroupLabel(selected)}</span>
         </SettingsRow>
         {isPiGuiBuiltinExtension(selected) || isPiAddonExtension(selected) ? null : (
-          <SettingsRow title="Location">
+          <SettingsRow title={t("local.copy110")}>
             <code className="resource-detail__code" title={selected.path}>
               {displayPath(selected.path, workspace.path)}
             </code>
           </SettingsRow>
         )}
       </SettingsGroup>
-      <ExtensionContributionSection title="Tools" items={selected.tools.map((tool) => tool.name)} />
+      <ExtensionContributionSection
+        title={t("local.copy111")}
+        items={selected.tools.map((tool) => tool.name)}
+      />
       {selected.commands.length > 0 ? (
         <ExtensionCompatibilitySection
           commands={selected.commands}
           compatibilityRecords={compatibilityRecords}
+          onPrepare={
+            selected.enabled &&
+            (selected.sourceInfo.scope !== "temporary" || selected.sourceInfo.source === "builtin")
+              ? onPrepareCommand
+              : undefined
+          }
         />
       ) : null}
-      <ExtensionContributionSection title="Flags" items={selected.flags} />
-      <ExtensionContributionSection title="Shortcuts" items={selected.shortcuts} />
+      <ExtensionContributionSection title={t("local.copy112")} items={selected.flags} />
+      <ExtensionContributionSection title={t("local.copy113")} items={selected.shortcuts} />
       <ExtensionDiagnostics diagnostics={selected.diagnostics} />
     </ResourceDetail>
   );
@@ -230,9 +246,11 @@ function ExtensionDiagnostics({
 }: {
   readonly diagnostics: RuntimeExtensionRecord["diagnostics"];
 }) {
+  const { t } = useTranslation();
+
   if (diagnostics.length === 0) return null;
   return (
-    <SettingsGroup title="Diagnostics">
+    <SettingsGroup title={t("local.copy114")}>
       {diagnostics.map((diagnostic, index) => (
         <div
           className={`activity-item activity-item--${diagnostic.type === "error" ? "error" : "info"}`}
@@ -249,10 +267,14 @@ function ExtensionDiagnostics({
 function ExtensionCompatibilitySection({
   commands,
   compatibilityRecords,
+  onPrepare,
 }: {
   readonly commands: readonly string[];
   readonly compatibilityRecords: readonly ExtensionCommandCompatibilityRecord[];
+  readonly onPrepare?: (command: string) => void;
 }) {
+  const { t } = useTranslation();
+
   const supported = compatibilityRecords.filter((record) => record.status === "supported");
   const terminalOnly = compatibilityRecords.filter((record) => record.status === "terminal-only");
   const unknown = commands.filter((commandName) =>
@@ -263,27 +285,36 @@ function ExtensionCompatibilitySection({
   );
 
   return (
-    <SettingsGroup
-      title="Commands"
-      description="Whether each command works in the app is learned the first time it runs here."
-    >
+    <SettingsGroup title={t("local.copy115")} description={t("local.copy116")}>
       <div className="resource-detail__tokens">
-        {supported.map((record) => (
-          <code className="resource-detail__token" key={`supported:${record.commandName}`}>
-            {record.commandName} · GUI-compatible
-          </code>
-        ))}
+        {supported.map((record) =>
+          onPrepare ? (
+            <button
+              className="resource-detail__token resource-detail__token--prepare"
+              key={`supported:${record.commandName}`}
+              title={t("workflow.prepareNamed", { name: `/${record.commandName}` })}
+              type="button"
+              onClick={() => onPrepare(record.commandName)}
+            >
+              {`/${record.commandName}`} <span>{t("workflow.prepare")}</span>
+            </button>
+          ) : (
+            <code className="resource-detail__token" key={`supported:${record.commandName}`}>
+              {record.commandName} {t("local.copy117")}
+            </code>
+          ),
+        )}
         {terminalOnly.map((record) => (
           <code
             className="resource-detail__token resource-detail__token--warning"
             key={`terminal:${record.commandName}`}
           >
-            {record.commandName} · Terminal-only
+            {record.commandName} {t("local.copy118")}
           </code>
         ))}
         {unknown.map((commandName) => (
           <code className="resource-detail__token" key={`unknown:${commandName}`}>
-            {commandName} · Unknown
+            {commandName} {t("local.copy119")}
           </code>
         ))}
       </div>

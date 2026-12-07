@@ -1,0 +1,127 @@
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { expect, test } from "@playwright/test";
+import {
+  createNamedThread,
+  launchPackagedDesktop,
+  makeUserDataDir,
+  makeWorkspace,
+  seedAgentDir,
+  selectSession,
+  selectSidePanel,
+  waitForWorkspaceByPath,
+  writeProjectExtension,
+} from "../helpers/electron-app";
+
+const provider = "owned-preview";
+const model = "preview";
+const title = "桌面发布检查";
+const extension = `
+import { createAssistantMessageEventStream } from "@earendil-works/pi-ai";
+
+export default function fixture(pi) {
+  pi.registerProvider("${provider}", {
+    baseUrl: "http://127.0.0.1:9",
+    apiKey: "fixture-only",
+    api: "${provider}",
+    models: [{ id: "${model}", name: "Pi Preview", reasoning: false, input: ["text"], cost: {input: 0, output: 0, cacheRead: 0, cacheWrite: 0}, contextWindow: 128000, maxTokens: 4096 }],
+    streamSimple(model) {
+      const stream = createAssistantMessageEventStream();
+      const text = "## 发布工作台\\n\\n界面和会话已准备就绪。\\n\\n| 检查 | 结果 |\\n| --- | --- |\\n| 会话切换 | 通过 |\\n| Markdown | 通过 |";
+      const message = {
+        role: "assistant", content: [{type: "text", text}], api: model.api,
+        provider: model.provider, model: model.id,
+        usage: {input: 840, output: 90, cacheRead: 12, cacheWrite: 4, totalTokens: 946,
+          cost: {input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0}},
+        stopReason: "stop", timestamp: Date.now(),
+      };
+      setTimeout(() => {
+        stream.push({ type: "start", partial: {...message, content: []} });
+        stream.push({ type: "text_delta", contentIndex: 0, delta: text, partial: message });
+        stream.push({ type: "done", reason: "stop", message });
+      }, 1050);
+      return stream;
+    },
+  });
+}
+`;
+
+test("packaged desktop shows measured turn usage and restored conversation", async ({}, testInfo) => {
+  const userDataDir = await makeUserDataDir();
+  const agentDir = join(userDataDir, "agent");
+  const workspace = await makeWorkspace("Pi-GUI");
+  await seedAgentDir(agentDir, { withOpenAiAuth: false, withDefaultModel: false });
+  await writeFile(
+    join(agentDir, "settings.json"),
+    JSON.stringify({
+      defaultProvider: provider,
+      defaultModel: model,
+      enabledModels: [`${provider}/${model}`],
+      compaction: { enabled: false },
+      cacheWarming: "off",
+    }),
+  );
+  await writeProjectExtension(workspace, "preview.ts", extension);
+  await writeFile(
+    join(workspace, "workspace-notes.md"),
+    "# Workspace notes\n\n可从文件工作台打开。\n",
+  );
+  const launch = () =>
+    launchPackagedDesktop(userDataDir, {
+      agentDir,
+      initialWorkspaces: [workspace],
+      scrubProviderEnv: true,
+      testMode: "background",
+    });
+  const first = await launch();
+  try {
+    const page = await first.firstWindow();
+    await first.electronApp.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()[0]?.setSize(1380, 870);
+    });
+    await waitForWorkspaceByPath(page, workspace);
+    await createNamedThread(page, title);
+    const composer = page.getByTestId("composer");
+    await composer.fill("检查发布工作台，并列出验证结果。");
+    await composer.press("Enter");
+    await expect(page.getByRole("heading", { name: "发布工作台" })).toBeVisible();
+    const turn = page.getByTestId("timeline-turn-marker");
+    await expect(turn).toContainText("946");
+    await turn.locator("summary").click();
+    await expect(turn).toContainText("840");
+    await turn.locator("summary").click();
+
+    // Exercise the three redesigned surfaces on the installed-artifact executable.
+    await page.locator(".pi-library__search").click();
+    await expect(page.getByTestId("command-palette-input")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("command-palette")).toHaveCount(0);
+    await page.getByTestId("toggle-side-panel").click();
+    const launcher = page.getByTestId("workbench-chooser");
+    if (!(await launcher.isVisible())) await page.getByTestId("workbench-add-tab").click();
+    await expect(launcher).toBeVisible();
+    await page.evaluate(() => window.piApp.setThemeMode("light"));
+    await expect(page.locator("html")).not.toHaveClass(/dark/);
+    await page.screenshot({ path: testInfo.outputPath("desktop-light.png") });
+    await page.evaluate(() => window.piApp.setThemeMode("dark"));
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    await page.screenshot({ path: testInfo.outputPath("desktop-dark.png") });
+    await selectSidePanel(page, "Files");
+    await expect(page.getByRole("tab", { name: "Files", exact: true })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  } finally {
+    await first.close();
+  }
+  const second = await launch();
+  try {
+    const page = await second.firstWindow();
+    await waitForWorkspaceByPath(page, workspace);
+    await selectSession(page, title);
+    await expect(page.getByRole("heading", { name: "发布工作台" })).toBeVisible();
+    await expect(page.getByTestId("timeline-turn-marker")).toContainText("946");
+  } finally {
+    await second.close();
+  }
+});

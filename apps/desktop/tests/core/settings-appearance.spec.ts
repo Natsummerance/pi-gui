@@ -238,10 +238,10 @@ async function expectSameDesign(window: Page): Promise<void> {
     [".main", "background-color", "var(--main)"],
     [".sidebar", "background-color", "var(--sidebar)"],
     [".topbar", "background-color", "var(--main)"],
-    [".sidebar__new", "background-color", "var(--surface)"],
-    [".session-row--active", "background-color", "var(--surface)"],
-    [".composer__surface", "background-color", "var(--surface)"],
-    [".message__content pre", "background-color", "var(--code-block-bg)"],
+    [".pi-library__new", "background-color", "var(--accent-tint-bg)"],
+    [".session-row--active", "background-color", "var(--accent-tint-bg)"],
+    [".composer__editor", "background-color", "var(--surface)"],
+    [".message-code", "background-color", "var(--code-block-bg)"],
   ];
   for (const [selector, property, token] of surfaces) {
     await expect

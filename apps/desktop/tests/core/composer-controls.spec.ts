@@ -55,6 +55,15 @@ test("supports keyboard shortcuts, slash menus, and topbar controls through the 
   const agentDir = join(userDataDir, "agent");
   const workspacePath = await makeWorkspace("controls-workspace");
   await seedAgentDir(agentDir);
+  await writeFile(
+    join(agentDir, "settings.json"),
+    JSON.stringify({
+      defaultProvider: "openai",
+      defaultModel: "gpt-6.1-sol",
+      defaultThinkingLevel: "medium",
+      enabledModels: ["openai/gpt-6.1-sol"],
+    }),
+  );
   await seedFuzzyStatusSkill(workspacePath);
   const harness = await launchDesktop(userDataDir, {
     agentDir,

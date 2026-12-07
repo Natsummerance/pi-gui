@@ -62,6 +62,7 @@ interface UseSlashMenuParams {
   readonly setComposerDraft: Dispatch<SetStateAction<string>>;
   readonly selectedRuntime: RuntimeSnapshot | undefined;
   readonly selectedModelRuntime: RuntimeSnapshot | undefined;
+  readonly selectedModel?: { readonly provider?: string; readonly modelId?: string };
   readonly sessionCommands: readonly RuntimeCommandRecord[];
   readonly commandCompatibility: readonly ExtensionCommandCompatibilityRecord[];
   readonly selectedSessionKey: string;
@@ -112,6 +113,7 @@ export function useSlashMenu(params: UseSlashMenuParams): SlashMenuState {
     setComposerDraft,
     selectedRuntime,
     selectedModelRuntime,
+    selectedModel,
     sessionCommands,
     commandCompatibility,
     selectedSessionKey,
@@ -167,7 +169,7 @@ export function useSlashMenu(params: UseSlashMenuParams): SlashMenuState {
   const slashOptions =
     activeSlashOptionCommand?.kind === "model"
       ? buildModelOptions(selectedModelRuntime)
-      : slashOptionsForCommand(activeSlashOptionCommand, selectedRuntime);
+      : slashOptionsForCommand(activeSlashOptionCommand, selectedRuntime, selectedModel);
   const activeSlashOptionEmptyState = slashOptionEmptyState(
     activeSlashOptionCommand,
     activeSlashOptionCommand?.kind === "model" ? undefined : selectedRuntime,

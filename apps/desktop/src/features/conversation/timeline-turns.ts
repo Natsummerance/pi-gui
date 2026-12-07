@@ -1,3 +1,4 @@
+import type { SessionTokenCounts } from "@pi-gui/session-driver";
 import type { TurnChangeSummary } from "../../../contracts/review";
 import type {
   DisplayTimelineItem,
@@ -64,6 +65,7 @@ export function buildDisplayTimelineItems(
 
     let endMs: number | null = null;
     let finalReplyIndex: number | null = null;
+    let tokens: SessionTokenCounts | undefined;
     for (let index = start + 1; index < end; index += 1) {
       const item = transcript[index];
       if (!item) {
@@ -75,31 +77,44 @@ export function buildDisplayTimelineItems(
       // An extension can post into the thread long after the run settled, and a keyed card
       // carries its latest write's time; a message steered into the run is already covered
       // by the reply that follows it.
-      if (item.kind === "custom" || item.kind === "card") {
+      if (
+        item.kind === "custom" ||
+        item.kind === "card" ||
+        (item.kind === "message" &&
+          (item.role === "compactionSummary" || item.role === "branchSummary"))
+      ) {
         continue;
       }
-      const itemMs = Date.parse(item.createdAt);
+      if (item.kind === "model-usage" && item.tokens) {
+        const previous = tokens;
+        tokens = previous
+          ? {
+              input: previous.input + item.tokens.input,
+              output: previous.output + item.tokens.output,
+              cacheRead: previous.cacheRead + item.tokens.cacheRead,
+              cacheWrite: previous.cacheWrite + item.tokens.cacheWrite,
+            }
+          : item.tokens;
+      }
+      const itemMs =
+        Date.parse(item.createdAt) + (item.kind === "model-usage" ? (item.durationMs ?? 0) : 0);
       if (!Number.isNaN(itemMs)) {
         endMs = endMs == null ? itemMs : Math.max(endMs, itemMs);
       }
     }
 
-    if (endMs == null || endMs - startMs < MIN_WORKED_DURATION_MS) {
-      continue;
-    }
+    const duration = endMs == null ? undefined : endMs - startMs;
+    if (!tokens && (duration === undefined || duration < MIN_WORKED_DURATION_MS)) continue;
 
     markersBefore.set(finalReplyIndex ?? end, {
       kind: "turn-marker",
       id: `turn-marker:${prompt.id}`,
-      durationMs: endMs - startMs,
+      ...(duration !== undefined && duration > 0 ? { durationMs: duration } : {}),
+      ...(tokens ? { tokens } : {}),
     });
   }
 
   const cardsAfter = turnChangeCardPositions(transcript, options.turnChanges ?? []);
-  if (markersBefore.size === 0 && cardsAfter.size === 0 && !options.lastTurnRunning) {
-    return transcript;
-  }
-
   const result: DisplayTimelineItem[] = [];
   for (let index = 0; index <= transcript.length; index += 1) {
     const marker = markersBefore.get(index);
@@ -107,7 +122,7 @@ export function buildDisplayTimelineItems(
       result.push(marker);
     }
     const item = transcript[index];
-    if (item) {
+    if (item && item.kind !== "model-usage") {
       result.push(item);
     }
     for (const turn of cardsAfter.get(index) ?? []) {

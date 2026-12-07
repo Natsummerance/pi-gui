@@ -97,6 +97,7 @@ import {
   isExtensionCardEntry,
   isExtensionPinEntry,
   messageText,
+  modelUsageItem,
   nowIso,
   persistedToolOutput,
   previewFromSessionInfo,
@@ -208,6 +209,7 @@ interface ManagedSessionRecord {
   session: AgentSession | undefined;
   sessionFile: string | undefined;
   status: SessionStatus;
+  compactionState?: "running" | "completed" | "failed" | "cancelled";
   updatedAt: string;
   archivedAt: string | undefined;
   preview: string | undefined;
@@ -2801,8 +2803,19 @@ export class SessionSupervisor {
           this.appendCustomMessageItem(record, event.message);
         }
         if (event.type === "message_end" && event.message.role === "assistant") {
+          const startedAt = new Date(event.message.timestamp);
+          const usage = modelUsageItem(
+            { ...event.message },
+            crypto.randomUUID(),
+            Number.isFinite(startedAt.getTime()) ? startedAt.toISOString() : timestamp,
+          );
           return toDriverEvents(
-            { type: "assistantMessageEnded", sessionRef: record.ref, timestamp },
+            {
+              type: "assistantMessageEnded",
+              sessionRef: record.ref,
+              timestamp,
+              ...(usage ? { modelUsage: usage } : {}),
+            },
             record,
           );
         }
@@ -2867,7 +2880,15 @@ export class SessionSupervisor {
         // The reply is persisted by turn_end, so pi's context count includes it.
         this.refreshUsage(record);
         return [sessionUpdatedEvent(record)];
+      case "compaction_start":
+        record.compactionState = "running";
+        return [sessionUpdatedEvent(record)];
       case "compaction_end":
+        record.compactionState = event.aborted
+          ? "cancelled"
+          : event.result
+            ? "completed"
+            : "failed";
         this.refreshUsage(record);
         return [sessionUpdatedEvent(record)];
       case "entry_appended":

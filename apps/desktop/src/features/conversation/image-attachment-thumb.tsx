@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n";
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { trapDialogFocus } from "../../ui/dialog-focus";
@@ -48,6 +49,8 @@ function ImageViewer({
   readonly name: string;
   readonly onClose: () => void;
 }) {
+  const { t } = useTranslation();
+
   const dialogRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -84,7 +87,7 @@ function ImageViewer({
     >
       <img alt={name} className="image-viewer__image" src={src} />
       <button
-        aria-label="Close image"
+        aria-label={t("local.copy056")}
         className="image-viewer__close"
         type="button"
         onClick={onClose}
