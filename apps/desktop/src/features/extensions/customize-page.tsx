@@ -66,6 +66,7 @@ export function CustomizePage({
     setSelectedId(undefined);
   }
   const panelRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const returnFocusId = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (selectedId || !returnFocusId.current) return;
@@ -93,21 +94,38 @@ export function CustomizePage({
   );
 
   const handleTabKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
     event.preventDefault();
-    const next: CustomizeTab = tab === "skills" ? "extensions" : "skills";
+    const next: CustomizeTab =
+      event.key === "Home"
+        ? "skills"
+        : event.key === "End"
+          ? "extensions"
+          : tab === "skills"
+            ? "extensions"
+            : "skills";
     onSelectTab(next);
     document.getElementById(tabId(next))?.focus();
   };
 
   return (
-    <section className="canvas">
+    <section
+      className="canvas"
+      onKeyDown={(event) => {
+        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f") {
+          event.preventDefault();
+          event.stopPropagation();
+          searchRef.current?.focus();
+          searchRef.current?.select();
+        }
+      }}
+    >
       <div className="conversation settings-view">
         <header className="view-header">
           <div>
             <h1 className="view-header__title">{t("local.copy093")}</h1>
             <p className="view-header__body">
-              {t("local.copy094")} {workspace?.name ?? "this workspace"}.
+              {t("local.copy094")} {workspace?.name ?? t("resources.thisWorkspace")}.
             </p>
           </div>
           <div className="view-header__actions">
@@ -158,19 +176,40 @@ export function CustomizePage({
           <label className="resource-search">
             <SearchIcon />
             <input
-              aria-label={`Search ${tab}`}
-              placeholder={`Search ${tab}`}
+              aria-label={t(
+                tab === "skills" ? "resources.searchSkills" : "resources.searchExtensions",
+              )}
+              placeholder={t(
+                tab === "skills" ? "resources.searchSkills" : "resources.searchExtensions",
+              )}
               spellCheck={false}
               type="search"
+              ref={searchRef}
+              aria-keyshortcuts="Meta+F Control+F"
               value={query}
               onChange={(event) => {
                 setQuery(event.currentTarget.value);
                 setSelectedId(undefined);
               }}
+              onKeyDown={(event) => {
+                if (event.key === "Escape" && query) {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setQuery("");
+                  setSelectedId(undefined);
+                }
+              }}
             />
           </label>
         </div>
 
+        <span className="sr-only" role="status" aria-live="polite">
+          {normalizedQuery
+            ? t("resources.resultCount", {
+                count: tab === "skills" ? filteredSkills.length : filteredExtensions.length,
+              })
+            : ""}
+        </span>
         <div
           aria-labelledby={tabId(tab)}
           className="settings-grid"

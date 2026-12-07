@@ -45,6 +45,13 @@ export function useThreadSearch(
       const textNodes: Text[] = [];
       let node: Text | null;
       while ((node = walker.nextNode() as Text | null)) {
+        const parent = node.parentElement;
+        if (
+          parent?.closest(
+            ".timeline-item__actions, .timeline-tool__body-actions, .message-code__toolbar, .pi-reader__outline",
+          )
+        )
+          continue;
         if (node.textContent && node.textContent.toLowerCase().includes(lowerQuery)) {
           textNodes.push(node);
         }

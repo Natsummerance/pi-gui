@@ -97,10 +97,12 @@ test("packaged desktop shows measured turn usage and restored conversation", asy
     await composer.press("Enter");
     await expect(page.getByRole("heading", { name: "发布工作台" })).toBeVisible();
     const turn = page.getByTestId("timeline-turn-marker");
-    await expect(turn).toContainText("946");
-    await turn.locator("summary").click();
-    await expect(turn).toContainText("840");
-    await turn.locator("summary").click();
+    const usage = page.locator(".pi-reader__reply-actions .timeline-turn-marker__usage");
+    await expect(turn).not.toContainText("946");
+    await expect(usage).toContainText("946");
+    await usage.locator("summary").click();
+    await expect(usage).toContainText("840");
+    await usage.locator("summary").click();
 
     // Exercise the three redesigned surfaces on the installed-artifact executable.
     await page.locator(".pi-library__search").click();
@@ -145,7 +147,9 @@ test("packaged desktop shows measured turn usage and restored conversation", asy
     await waitForWorkspaceByPath(page, workspace);
     await selectSession(page, title);
     await expect(page.getByRole("heading", { name: "发布工作台" })).toBeVisible();
-    await expect(page.getByTestId("timeline-turn-marker")).toContainText("946");
+    await expect(
+      page.locator(".pi-reader__reply-actions .timeline-turn-marker__usage"),
+    ).toContainText("946");
   } finally {
     await second.close();
   }
@@ -162,6 +166,8 @@ test("performance panel samples only while open and supports both interface lang
   try {
     const page = await harness.firstWindow();
     await waitForWorkspaceByPath(page, workspace);
+    await page.locator(".pi-library__new").click();
+    await expect(page.getByTestId("new-thread-composer")).toBeVisible();
     const button = page.getByRole("button", { name: "Performance", exact: true });
     await expect(button).toHaveAttribute("aria-expanded", "false");
     await button.click();

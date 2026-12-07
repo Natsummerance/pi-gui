@@ -434,6 +434,40 @@ export function useTimelineViewport({
     };
   }, [pane, active, schedule, savePosition]);
 
+  // A turn can be outside the mounted virtual window. Anchor by its stable row
+  // identity and let the regular measured-layout loop resolve the scroll.
+  const navigateToRow = useCallback(
+    (rowId: string) => {
+      const current = model.current;
+      if (!current.layout.some((row) => row.item.id === rowId)) return;
+      current.state = { kind: "reading", anchor: { rowId, offsetWithinRow: 0 } };
+      current.pendingNavigation = true;
+      current.userIntent = 0;
+      schedule();
+    },
+    [schedule],
+  );
+
+  // The requested anchor is authoritative during the render before the DOM
+  // scroll is committed; programmatic scroll events are deliberately ignored.
+  // At the bottom, select the last turn even when it cannot reach the top of
+  // a short viewport.
+  const atEnd = pane && pane.scrollHeight > pane.clientHeight + 1 &&
+    pane.scrollTop >= pane.scrollHeight - pane.clientHeight - 1;
+  const visibleAnchor = current.pendingNavigation && position.kind === "reading"
+    ? position.anchor
+    : pane
+      ? anchorAt(layout, atEnd ? totalHeight - 1 : pane.scrollTop + Math.min(pane.clientHeight * 0.25, 120))
+      : null;
+  const visibleAnchorIndex = visibleAnchor
+    ? layout.findIndex((row) => row.item.id === visibleAnchor.rowId)
+    : -1;
+  let activeTurnId: string | undefined;
+  for (let index = 0; index <= visibleAnchorIndex; index += 1) {
+    const item = layout[index]?.item;
+    if (item?.kind === "message" && item.role === "user") activeTurnId = item.id;
+  }
+
   const jumpToLatest = useCallback(() => {
     model.current.state = { kind: "following" };
     model.current.pendingNavigation = true;
@@ -500,6 +534,8 @@ export function useTimelineViewport({
     savePosition,
     jumpToLatest,
     navigateToElement,
+    navigateToRow,
+    activeTurnId,
     setSearchMode,
     toggleToolGroup,
     toggleTurn,

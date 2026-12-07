@@ -48,7 +48,7 @@ export function DiffPanel({
   onSelectionChange,
   onOpenFile,
 }: DiffPanelProps) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
 
   const scopeKey = JSON.stringify(selection.scope);
   const requestedScope = useMemo(() => selection.scope, [scopeKey]);
@@ -112,7 +112,7 @@ export function DiffPanel({
         result: {
           state: "unavailable",
           code: "checkout-unavailable",
-          message: "The selected checkout is unavailable.",
+          message: t("review.checkoutError"),
         },
       });
       setLoading(false);
@@ -423,7 +423,9 @@ export function DiffPanel({
       ? [
           review.baseLabel,
           ...(review.headOid ? [`HEAD ${review.headOid.slice(0, 8)}`] : []),
-          ...(review.capturedAt ? [`Captured ${formatCaptureTime(review.capturedAt)}`] : []),
+          ...(review.capturedAt
+            ? [t("review.captured", { time: formatCaptureTime(review.capturedAt, locale) })]
+            : []),
         ]
       : [];
 
@@ -432,13 +434,17 @@ export function DiffPanel({
       <div className="review-panel__toolbar">
         <ReviewMenu
           label={t("local.copy186")}
-          value={SCOPE_LABELS[selectedScope]}
+          value={t(`review.scope.${selectedScope}`)}
           buttonClassName="review-panel__scope"
           buttonContent={<ChevronDownIcon />}
           align="start"
           options={SCOPE_OPTIONS.filter(
             (option) => option.id !== "selected-turn" || selectedScope === "selected-turn",
-          ).map((option) => ({ ...option, checked: option.id === selectedScope }))}
+          ).map((option) => ({
+            ...option,
+            label: t(`review.scope.${option.id}`),
+            checked: option.id === selectedScope,
+          }))}
           onSelect={chooseScope}
         />
         {totals ? (
@@ -466,15 +472,27 @@ export function DiffPanel({
           details={comparisonDetails}
           options={[
             ...(!selectedCheckout
-              ? [{ id: selection.workspaceId, label: "Unavailable checkout", checked: true }]
+              ? [
+                  {
+                    id: selection.workspaceId,
+                    label: t("review.checkoutUnavailable"),
+                    checked: true,
+                  },
+                ]
               : []),
             ...contexts.map((context) => ({
               id: context.workspace.id,
-              label: `${context.role === "thread" ? "Current task · " : ""}${
-                context.worktree?.branchName ??
-                context.workspace.branchName ??
-                context.workspace.name
-              }`,
+              label:
+                context.role === "thread"
+                  ? t("review.currentTask", {
+                      name:
+                        context.worktree?.branchName ??
+                        context.workspace.branchName ??
+                        context.workspace.name,
+                    })
+                  : (context.worktree?.branchName ??
+                    context.workspace.branchName ??
+                    context.workspace.name),
               checked: context.workspace.id === selection.workspaceId,
             })),
           ]}
@@ -491,9 +509,9 @@ export function DiffPanel({
           className={`icon-button review-panel__tool${treeVisible ? " review-panel__tool--active" : ""}`}
           type="button"
           onClick={() => setTreeVisible(!treeVisible)}
-          aria-label={treeVisible ? "Hide file tree" : "Show file tree"}
+          aria-label={t(treeVisible ? "review.hideTree" : "review.showTree")}
           aria-pressed={treeVisible}
-          title={treeVisible ? "Hide file tree" : "Show file tree"}
+          title={t(treeVisible ? "review.hideTree" : "review.showTree")}
         >
           <SidePanelIcon />
         </button>
@@ -521,8 +539,8 @@ export function DiffPanel({
             onChange={(event) => setBaseDraft(event.target.value)}
             placeholder={
               review?.scope.kind === "branch"
-                ? (review.scope.baseRef ?? "Repository default")
-                : "Repository default"
+                ? (review.scope.baseRef ?? t("review.repositoryDefault"))
+                : t("review.repositoryDefault")
             }
           />
           <button type="submit" className="button" disabled={loading}>
@@ -552,8 +570,8 @@ export function DiffPanel({
           ) : result.files.length === 0 ? (
             <div className="diff-panel__empty">
               {result.coverage.state === "partial"
-                ? "No changes in the captured files."
-                : "No changes"}
+                ? t("review.noChangesCaptured")
+                : t("review.noChanges")}
             </div>
           ) : !selectedFile ? (
             <div className="diff-panel__empty">{t("local.copy194")}</div>
@@ -738,7 +756,9 @@ function CoverageNotice({ coverage }: { readonly coverage: ReviewCoverage }) {
   return (
     <details className="review-panel__coverage" data-testid="review-coverage">
       <summary>
-        {coverage.state === "partial" ? "Comparison has limits" : "Comparison details"}
+        {coverage.state === "partial"
+          ? t("review.comparisonLimits")
+          : t("review.comparisonDetails")}
       </summary>
       {coverage.notes.length ? (
         <ul>
@@ -753,9 +773,9 @@ function CoverageNotice({ coverage }: { readonly coverage: ReviewCoverage }) {
   );
 }
 
-function formatCaptureTime(value: string): string {
+function formatCaptureTime(value: string, locale: string): string {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString(locale);
 }
 
 function errorMessage(error: unknown): string {

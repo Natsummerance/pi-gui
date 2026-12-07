@@ -58,11 +58,11 @@ export function FileExplorer({
   const emptyCopy = error
     ? error
     : files === null
-      ? "Loading files..."
+      ? t("review.loadingFiles")
       : files.length === 0
-        ? "No indexed files"
+        ? t("review.noIndexedFiles")
         : visibleFiles.length === 0
-          ? "No matching files"
+          ? t("review.noMatchingFiles")
           : null;
 
   return (
@@ -73,6 +73,13 @@ export function FileExplorer({
           className="file-explorer__filter"
           data-testid="file-workbench-filter"
           onChange={(event) => setFilter(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && filter) {
+              event.preventDefault();
+              event.stopPropagation();
+              setFilter("");
+            }
+          }}
           placeholder={t("local.copy212")}
           type="search"
           value={filter}

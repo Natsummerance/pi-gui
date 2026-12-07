@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "../i18n";
 import { PiLogoMark, SearchIcon } from "../ui/icons";
+import "./secondary-surface-polish.css";
 
 export interface SecondarySurfaceNavItem {
   readonly id: string;

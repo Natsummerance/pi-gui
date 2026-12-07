@@ -1798,7 +1798,7 @@ export async function selectSidePanel(
     if (!(await chooser.isVisible())) {
       await window.getByTestId("workbench-add-tab").click();
     }
-    await chooser.getByRole("button", { name: choice, exact: true }).click();
+    await chooser.locator(`button.workbench__choice[aria-label="${choice}"]`).click();
   }
   await expect(existing).toHaveAttribute("aria-selected", "true");
 }
@@ -2023,10 +2023,8 @@ export async function chooseThreadGrouping(
   window: Page,
   grouping: "time" | "workspace",
 ): Promise<void> {
-  const label = grouping === "time" ? "Time" : "Workspace";
-  await window.getByRole("button", { name: "Customize Sidebar" }).click();
-  await window.getByRole("menuitem", { name: "Grouping" }).click();
-  await window.getByRole("menuitemradio", { name: label, exact: true }).click();
+  const toggle = window.getByTestId("grouping-toggle");
+  if ((await toggle.getAttribute("data-grouping")) !== grouping) await toggle.click();
   await expectThreadGrouping(window, grouping);
 }
 
@@ -2034,33 +2032,7 @@ export async function expectThreadGrouping(
   window: Page,
   grouping: "time" | "workspace",
 ): Promise<void> {
-  const label = grouping === "time" ? "Time" : "Workspace";
-  await window.getByRole("button", { name: "Customize Sidebar" }).click();
-  await window.getByRole("menuitem", { name: "Grouping" }).click();
-  await expect(window.getByRole("menuitemradio", { name: label, exact: true })).toHaveAttribute(
-    "aria-checked",
-    "true",
-  );
-  await expectCompactGroupingMenu(window);
-  await window.keyboard.press("Escape");
-  await expect(window.getByRole("menu", { name: "Customize Sidebar" })).toBeHidden();
-}
-
-async function expectCompactGroupingMenu(window: Page): Promise<void> {
-  const viewportWidth = await window.evaluate(() => document.documentElement.clientWidth);
-  const submenu = window.getByRole("menu", { name: "Grouping" });
-  const submenuBox = await submenu.boundingBox();
-  const timeBox = await window
-    .getByRole("menuitemradio", { name: "Time", exact: true })
-    .boundingBox();
-  expect(submenuBox, "Grouping submenu should be visible").not.toBeNull();
-  expect(timeBox, "Time option should be visible").not.toBeNull();
-  expect(
-    submenuBox!.width,
-    `Grouping submenu is ${submenuBox!.width}px in a ${viewportWidth}px window`,
-  ).toBeLessThan(viewportWidth / 2);
-  expect(submenuBox!.width).toBeLessThan(240);
-  expect(timeBox!.width).toBeGreaterThan(submenuBox!.width * 0.7);
+  await expect(window.getByTestId("grouping-toggle")).toHaveAttribute("data-grouping", grouping);
 }
 
 export async function createSessionViaIpc(

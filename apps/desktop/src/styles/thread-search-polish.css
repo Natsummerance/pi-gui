@@ -1,0 +1,30 @@
+.thread-search-bar {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 4px 8px;
+  box-shadow: var(--shadow-sm);
+}
+.thread-search-bar__input {
+  border: 0;
+  background: transparent;
+}
+.thread-search-bar__input:focus-visible {
+  outline: 2px solid var(--focus-ring-border);
+}
+.thread-search-bar__clear {
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: 6px;
+  color: var(--muted-strong);
+}
+.thread-search-bar__clear:hover {
+  background: var(--overlay-hover);
+}
+.thread-search-bar__count {
+  min-width: 62px;
+  font-variant-numeric: tabular-nums;
+}
+.thread-search-bar__actions button:focus-visible,
+.thread-search-bar__clear:focus-visible {
+  outline: 2px solid var(--focus-ring-border);
+}

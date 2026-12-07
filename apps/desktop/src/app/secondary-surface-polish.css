@@ -1,0 +1,92 @@
+/* Secondary views use the same measured navigation and reading surfaces as the workspace. */
+.secondary-surface {
+  grid-template-columns: clamp(244px, 21vw, 300px) minmax(0, 1fr);
+  background: var(--main);
+}
+.secondary-surface__sidebar {
+  gap: 10px;
+  background: var(--sidebar);
+  border-right: 1px solid var(--border-light);
+  padding-inline: 14px;
+}
+.secondary-surface__back {
+  min-height: 34px;
+  padding-inline: 10px;
+  border-radius: 8px;
+  transition:
+    background var(--motion-fast),
+    color var(--motion-fast);
+}
+.pi-preferences__title {
+  padding: 8px 6px 4px;
+}
+.pi-preferences__title h1 {
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+.secondary-surface__search {
+  min-height: 36px;
+  border-radius: 9px;
+  background: var(--surface-muted);
+  border-color: transparent;
+}
+.secondary-surface__nav {
+  display: grid;
+  gap: 10px;
+}
+.secondary-surface__nav-group {
+  display: grid;
+  gap: 2px;
+}
+.secondary-surface__nav-item {
+  min-height: 36px;
+  border-radius: 8px;
+  transition:
+    background var(--motion-fast),
+    color var(--motion-fast);
+}
+.secondary-surface__nav-item--active {
+  background: var(--accent-tint-bg);
+  color: var(--accent);
+}
+.secondary-surface__content {
+  background: var(--main);
+}
+.settings-view {
+  width: min(800px, 100%);
+  padding-block: 30px 56px;
+}
+.settings-view .view-header__title {
+  font-weight: 650;
+}
+.settings-group {
+  border-radius: 12px;
+  border-color: var(--border-default);
+  background: var(--surface);
+}
+.settings-row {
+  min-height: 52px;
+}
+.settings-row__control :is(button, input, select):focus-visible,
+.secondary-surface :is(button, input):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .secondary-surface {
+    grid-template-columns: minmax(155px, 35%) minmax(0, 1fr);
+  }
+  .secondary-surface__sidebar {
+    padding-inline: 9px;
+  }
+  .settings-row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .secondary-surface__back,
+  .secondary-surface__nav-item {
+    transition: none;
+  }
+}

@@ -20,11 +20,17 @@ interface SidebarLayout {
   readonly mainWidth: number;
   readonly toggleRight: number;
   readonly topbarLeft: number;
+  readonly toggleHit: boolean;
   readonly topbarRight: number;
 }
 
 async function expectSidebarCollapsed(window: Page, collapsed: boolean): Promise<void> {
-  await expect(window.locator(".sidebar")).toHaveCount(collapsed ? 0 : 1);
+  const sidebar = window.locator(".sidebar");
+  await expect(sidebar).toHaveCount(1);
+  await expect(sidebar).toHaveClass(collapsed ? /sidebar--rail-only/ : /sidebar/);
+  await expect(window.locator(".pi-activity")).toBeVisible();
+  if (collapsed) await expect(window.locator(".pi-library")).toBeHidden();
+  else await expect(window.locator(".pi-library")).toBeVisible();
   await expect.poll(async () => (await getDesktopState(window)).sidebarCollapsed).toBe(collapsed);
 }
 
@@ -46,13 +52,19 @@ async function readSidebarLayout(window: Page): Promise<SidebarLayout | null> {
     const mainRect = main.getBoundingClientRect();
     const toggleRect = toggle.getBoundingClientRect();
     const topbarRect = topbar.getBoundingClientRect();
+    const heading = document.querySelector<HTMLElement>(".pi-session-heading");
+    const hit = document.elementFromPoint(
+      toggleRect.left + toggleRect.width / 2,
+      toggleRect.top + toggleRect.height / 2,
+    );
     return {
       viewportWidth: globalThis.window.innerWidth,
       mainLeft: mainRect.left,
       mainRight: mainRect.right,
       mainWidth: mainRect.width,
       toggleRight: toggleRect.right,
-      topbarLeft: topbarRect.left,
+      topbarLeft: heading?.getBoundingClientRect().left ?? topbarRect.left,
+      toggleHit: Boolean(hit?.closest("[data-testid=sidebar-toggle]")),
       topbarRight: topbarRect.right,
     };
   });
@@ -63,6 +75,7 @@ async function expectToggleClearOfTopbarDragRegion(window: Page): Promise<void> 
   if (!layout) {
     throw new Error("Expected main, sidebar toggle, and topbar to be present");
   }
+  expect(layout.toggleHit).toBe(true);
   expect(layout.toggleRight).toBeLessThanOrEqual(layout.topbarLeft);
 }
 
@@ -139,6 +152,10 @@ test("toggles and persists the primary sidebar from the button and keyboard shor
     const expandedMainBox = await window.locator(".main").boundingBox();
     expect(expandedMainBox).not.toBeNull();
 
+    await toggle.click();
+    await expectSidebarCollapsed(window, true);
+    await window.locator(".pi-activity__brand").click();
+    await expectSidebarCollapsed(window, false);
     await toggle.click();
     await expectSidebarCollapsed(window, true);
     await expectToggleClearOfTopbarDragRegion(window);
@@ -224,7 +241,7 @@ test("toggles and persists the primary sidebar from the button and keyboard shor
   }
 });
 
-test("keeps collapsed sidebar out of narrow windows and reopens from the button", async () => {
+test("keeps the activity rail and reopens the sidebar in narrow windows", async () => {
   test.setTimeout(90_000);
   const proofDir = process.env.PI_APP_SIDEBAR_PROOF_DIR;
   if (proofDir) {
@@ -262,9 +279,12 @@ test("keeps collapsed sidebar out of narrow windows and reopens from the button"
       );
     }
     expect(collapsedLayout.viewportWidth).toBeLessThanOrEqual(NARROW_WINDOW_WIDTH);
-    expect(collapsedLayout.mainLeft).toBeLessThanOrEqual(1);
+    const rail = (await window.locator(".sidebar--rail-only").boundingBox())!;
+    expect(collapsedLayout.mainLeft).toBeCloseTo(rail.width, 0);
     expect(collapsedLayout.mainRight).toBeGreaterThanOrEqual(collapsedLayout.viewportWidth - 1);
-    expect(collapsedLayout.mainWidth).toBeGreaterThanOrEqual(collapsedLayout.viewportWidth - 1);
+    expect(collapsedLayout.mainWidth).toBeGreaterThanOrEqual(
+      collapsedLayout.viewportWidth - rail.width - 1,
+    );
     expect(collapsedLayout.topbarLeft).toBeGreaterThanOrEqual(collapsedLayout.toggleRight);
     expect(collapsedLayout.topbarRight).toBeLessThanOrEqual(collapsedLayout.mainRight);
 
@@ -284,5 +304,46 @@ test("keeps collapsed sidebar out of narrow windows and reopens from the button"
     if (proofDir && video) {
       await video.saveAs(join(proofDir, "narrow-sidebar-reopen-flow.webm"));
     }
+  }
+});
+
+test("the title band joins the activity rail in expanded and collapsed layouts", async () => {
+  const userDataDir = await makeUserDataDir();
+  const workspacePath = await makeWorkspace("sidebar-chrome-proof");
+  const harness = await launchDesktop(userDataDir, {
+    initialWorkspaces: [workspacePath],
+    testMode: "background",
+  });
+
+  try {
+    const window = await harness.firstWindow();
+    await waitForWorkspaceByPath(window, workspacePath);
+    for (const collapsed of [false, true]) {
+      if (collapsed) await window.getByTestId("sidebar-toggle").click();
+      await expectSidebarCollapsed(window, collapsed);
+      const chrome = await window.evaluate(() => {
+        const sidebar = document.querySelector<HTMLElement>(".sidebar")!;
+        const activity = document.querySelector<HTMLElement>(".pi-activity")!;
+        const topbar = document.querySelector<HTMLElement>(".topbar")!;
+        const dock = getComputedStyle(activity);
+        const divider = getComputedStyle(activity, "::after");
+        return {
+          sidebarBackground: getComputedStyle(sidebar).backgroundColor,
+          topbarBackground: getComputedStyle(topbar).backgroundColor,
+          sidebarImage: getComputedStyle(sidebar).backgroundImage,
+          topbarBorder: getComputedStyle(topbar).borderBottomWidth,
+          dockBorder: dock.borderRightWidth,
+          dividerTop: divider.top,
+          dividerDisplay: divider.display,
+        };
+      });
+      expect(chrome.sidebarBackground).toBe(chrome.topbarBackground);
+      expect(chrome.sidebarImage).toBe("none");
+      expect(chrome.topbarBorder).toBe("0px");
+      expect(chrome.dockBorder).toBe("0px");
+      expect(parseFloat(chrome.dividerTop)).toBeGreaterThanOrEqual(40);
+    }
+  } finally {
+    await harness.close();
   }
 });

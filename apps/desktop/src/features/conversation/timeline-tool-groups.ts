@@ -74,9 +74,12 @@ export function foldTurnProcesses(
     const marker = rows[markerIndex]!;
     if (marker.kind !== "turn-marker") continue;
     const expanded = forcedOpen || (expansion.get(marker.id) ?? false);
-    result.push({ ...marker, hasProcess: process.length > 0, expanded, forcedOpen });
+    if (process.length > 0 || marker.durationMs !== undefined) {
+      result.push({ ...marker, hasProcess: process.length > 0, expanded, forcedOpen });
+    }
     if (expanded) result.push(...process);
-    index = markerIndex;
+    result.push({ ...final, turnUsage: marker });
+    index = markerIndex + 1;
   }
   return result;
 }

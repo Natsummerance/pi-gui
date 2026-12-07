@@ -8,6 +8,7 @@ import { ExtensionIcon } from "../../ui/icons";
 import { SettingsGroup, SettingsRow } from "../settings/settings-utils";
 import {
   extensionGroupLabel,
+  localizedResourceGroup,
   isPiAddonExtension,
   isPiGuiBuiltinExtension,
   PI_ADDONS_LABEL,
@@ -42,16 +43,13 @@ export function ExtensionsTab({
   onOpenExtensionFolder,
   onPrepareCommand,
 }: ExtensionsTabProps) {
+  const { t } = useTranslation();
   // The list stays mounted under an open detail so expanded groups, scroll and focus survive.
   const list =
     extensions.length === 0 ? (
       <ResourceEmptyState
-        title={searching ? "No extensions match" : "No extensions yet"}
-        body={
-          searching
-            ? "Try another name, command or tool."
-            : "Extensions are discovered in this workspace and your user extension folders. Refresh after adding one."
-        }
+        title={searching ? t("resources.noExtensionsMatch") : t("resources.noExtensions")}
+        body={searching ? t("resources.tryExtension") : t("resources.discoverExtensions")}
       />
     ) : (
       <ResourceList
@@ -111,7 +109,7 @@ function ExtensionDetail({
           </button>
         ) : null
       }
-      backLabel="All extensions"
+      backLabel={t("resources.allExtensions")}
       enabled={selected.enabled}
       icon={<ExtensionIcon />}
       subtitle={selected.sourceInfo.source}
@@ -131,13 +129,15 @@ function ExtensionDetail({
           title={t("local.copy109")}
           description={
             isPiAddonExtension(selected)
-              ? "Ships with pi; this switch also applies to pi in the terminal"
+              ? t("resources.builtinExtension")
               : selected.sourceInfo.origin === "package"
-                ? "Installed as a package"
-                : "Loaded from a file"
+                ? t("resources.installedPackage")
+                : t("resources.loadedFile")
           }
         >
-          <span className="settings-row__value">{extensionGroupLabel(selected)}</span>
+          <span className="settings-row__value">
+            {localizedResourceGroup(extensionGroupLabel(selected), t)}
+          </span>
         </SettingsRow>
         {isPiGuiBuiltinExtension(selected) || isPiAddonExtension(selected) ? null : (
           <SettingsRow title={t("local.copy110")}>

@@ -1,0 +1,40 @@
+/* Shared compact surfaces for files, review and terminal. */
+.workbench :is(.file-explorer, .file-editor, .review-panel, .terminal-panel) {
+  background: var(--main);
+  color: var(--text);
+}
+.workbench
+  :is(
+    .file-explorer__toolbar,
+    .file-editor__tab-strip,
+    .review-panel__toolbar,
+    .terminal-panel__toolbar
+  ) {
+  min-height: 40px;
+  border-color: var(--border-light);
+  background: var(--main);
+}
+.workbench :is(.file-explorer__filter, .file-workbench__mode, .review-panel__scope) {
+  min-height: 31px;
+  border-radius: 8px;
+  border-color: var(--border-default);
+}
+.workbench :is(.file-workbench__tree-row, .review-tree__file) {
+  min-height: 29px;
+  border-radius: 6px;
+  transition:
+    background var(--motion-fast),
+    color var(--motion-fast);
+}
+.workbench :is(.file-workbench__tree-row, .review-tree__file):hover {
+  background: var(--overlay-hover);
+}
+.workbench :is(button, input, select):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .workbench :is(.file-workbench__tree-row, .review-tree__file) {
+    transition: none;
+  }
+}

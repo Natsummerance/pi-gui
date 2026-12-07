@@ -37,9 +37,9 @@ test("shows Pinned, Projects and Recent together with five threads per time buck
     await createHistoryThreads(window, workspaceA.id, numberedThreadTitles("A", 6));
     await createHistoryThreads(window, workspaceB.id, numberedThreadTitles("B", 2));
 
-    const customize = window.getByRole("button", { name: "Customize Sidebar" });
+    const customize = window.getByTestId("grouping-toggle");
     await customize.hover();
-    await expect(window.getByRole("tooltip", { name: "Customize Sidebar" })).toBeVisible();
+    await expect(window.getByRole("tooltip", { name: "Group by project" })).toBeVisible();
     await expectThreadGrouping(window, "time");
     const today = recencySection(window, "Today");
     await expect(today).toBeVisible();
@@ -55,12 +55,26 @@ test("shows Pinned, Projects and Recent together with five threads per time buck
     await expect(library.locator("summary")).toHaveText(["Pinned", "Projects", "Recent"]);
     await library.nth(1).locator("summary").click();
     await expect(library.nth(1)).not.toHaveAttribute("open", "");
+    await expect
+      .poll(() =>
+        window.evaluate(() =>
+          JSON.parse(localStorage.getItem("pi-gui.library-closed-sections") ?? "[]"),
+        ),
+      )
+      .toContain("projects");
     await expect(
       window.locator('[data-library-section="projects"] .workspace-row').first(),
     ).not.toBeVisible();
     await expect(today).toBeVisible();
     await library.nth(1).locator("summary").focus();
     await window.keyboard.press("Enter");
+    await expect
+      .poll(() =>
+        window.evaluate(() =>
+          JSON.parse(localStorage.getItem("pi-gui.library-closed-sections") ?? "[]"),
+        ),
+      )
+      .not.toContain("projects");
     await expect(
       window.locator('[data-library-section="projects"] .workspace-row').first(),
     ).toBeVisible();

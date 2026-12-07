@@ -64,7 +64,12 @@ export function sameRowContent(a: DisplayTimelineItem, b: DisplayTimelineItem): 
   if (a.kind !== b.kind) return false;
   switch (a.kind) {
     case "message":
-      return b.kind === a.kind && a.text === b.text && a.attachments === b.attachments;
+      return (
+        b.kind === a.kind &&
+        a.text === b.text &&
+        a.attachments === b.attachments &&
+        a.turnUsage?.tokens === b.turnUsage?.tokens
+      );
     case "tool":
       return (
         b.kind === a.kind &&
@@ -118,7 +123,7 @@ export function layoutRows(
   estimates: Map<string, RowEstimate> = new Map(),
 ): readonly TimelineRow[] {
   let top = 0;
-  return items.map((item) => {
+  return items.map((item, index) => {
     const cached = estimates.get(item.id);
     const estimate =
       cached && cached.width === width && sameRowContent(cached.item, item)
@@ -127,7 +132,10 @@ export function layoutRows(
     estimates.set(item.id, { item, width, height: estimate });
     const height = heights.get(item.id) ?? estimate;
     const row = { item, top, height };
-    top += height + TIMELINE_GAP;
+    const next = items[index + 1];
+    const compact = (entry: DisplayTimelineItem | undefined) =>
+      entry?.kind === "tool" || entry?.kind === "tool-group" || entry?.kind === "activity";
+    top += height + (compact(item) && compact(next) ? 3 : TIMELINE_GAP);
     return row;
   });
 }

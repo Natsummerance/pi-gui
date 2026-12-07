@@ -1,0 +1,79 @@
+/* Compact turn index stays outside the measured virtual transcript. */
+.turn-navigator {
+  position: absolute;
+  z-index: 5;
+  inset-block: 14% 14%;
+  inset-inline-end: 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  overflow-y: auto;
+  overflow-x: visible;
+  max-width: 28px;
+  scrollbar-width: none;
+}
+.turn-navigator::-webkit-scrollbar {
+  display: none;
+}
+.turn-navigator__item {
+  display: grid;
+  place-items: center;
+  flex: 1 0 8px;
+  min-height: 8px;
+  max-height: 17px;
+  width: 28px;
+  color: var(--muted-strong);
+}
+.turn-navigator__tick {
+  width: 7px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.36;
+  transition:
+    width 130ms ease,
+    opacity 130ms ease;
+}
+.turn-navigator__item:hover .turn-navigator__tick,
+.turn-navigator__item:focus-visible .turn-navigator__tick,
+.turn-navigator__item[aria-current] .turn-navigator__tick {
+  width: 17px;
+  opacity: 1;
+  background: var(--accent);
+}
+.turn-navigator__item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+.turn-navigator__preview {
+  position: fixed;
+  z-index: 200;
+  display: grid;
+  gap: 4px;
+  width: min(320px, 45vw);
+  max-height: 190px;
+  overflow: hidden;
+  padding: 10px 12px;
+  text-align: start;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.45;
+  pointer-events: none;
+}
+.turn-navigator__preview strong {
+  color: var(--muted-strong);
+  font-weight: 600;
+}
+.turn-navigator__preview span {
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: reduce) {
+  .turn-navigator__tick {
+    transition: none;
+  }
+}

@@ -268,6 +268,14 @@ test("providers flags the default model's provider when it is not connected", as
       unconnected.locator(".model-row", { hasText: "openai/gpt-4o" }).first(),
     ).toBeVisible();
     await expect(unconnected.getByRole("switch")).toHaveCount(0);
+    const modelSearch = window.getByLabel("Search models");
+    await modelSearch.press("Escape");
+    await expect(modelSearch).toHaveValue("");
+    const showModels = window.getByRole("button", { name: /^Show \d+ models$/ });
+    await showModels.click();
+    await expect(unconnected).toBeVisible();
+    await window.getByRole("button", { name: "Show less" }).click();
+    await expect(unconnected).toHaveCount(0);
 
     await window.getByRole("button", { name: "Connect a provider" }).click();
     await expect(window.locator(".view-header__title")).toHaveText("Providers");
@@ -276,6 +284,12 @@ test("providers flags the default model's provider when it is not connected", as
     await expect(available.locator(".settings-row").first()).toContainText("OAuth");
     await window.getByRole("button", { name: /^Show \d+ more$/ }).click();
     await expect.poll(() => available.locator(".settings-row").count()).toBeGreaterThan(8);
+    await window.getByRole("button", { name: "Show less" }).click();
+    await expect(available.locator(".settings-row")).toHaveCount(8);
+    const providerSearch = window.getByLabel("Search providers");
+    await providerSearch.fill("temporary search");
+    await providerSearch.press("Escape");
+    await expect(providerSearch).toHaveValue("");
 
     const attention = window.locator(".settings-section", {
       has: window.locator(".settings-section__title", { hasText: "Needs attention" }),

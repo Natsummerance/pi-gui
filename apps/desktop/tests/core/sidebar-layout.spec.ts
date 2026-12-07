@@ -68,7 +68,7 @@ test("the sidebar can be dragged wider, remembers its width and resets on double
 
     // Hiding the sidebar right after a drag still keeps the new width.
     await window.getByTestId("sidebar-toggle").click();
-    await expect(window.locator("aside.sidebar")).toHaveCount(0);
+    await expect(window.locator("aside.sidebar")).toHaveClass(/sidebar--rail-only/);
     await window.getByTestId("sidebar-toggle").click();
     await expect.poll(() => sidebarWidth(window)).toBe(defaultWidth + 100);
 

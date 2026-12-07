@@ -6,6 +6,7 @@ import {
   type DragEvent,
   type KeyboardEvent,
   type RefObject,
+  type ReactNode,
 } from "react";
 import type { RuntimeSnapshot } from "@pi-gui/session-driver/runtime-types";
 import type { ExtensionFlagValues } from "@pi-gui/session-driver";
@@ -34,6 +35,7 @@ import { ModelSelector } from "../conversation/model-selector";
 import { ExtensionFlagsSelector } from "./extension-flags-selector";
 
 interface NewThreadViewProps {
+  readonly performance?: ReactNode;
   readonly workspaces: readonly WorkspaceRecord[];
   readonly selectedWorkspaceId: string;
   readonly runtime?: RuntimeSnapshot;
@@ -82,6 +84,7 @@ interface NewThreadViewProps {
 }
 
 export function NewThreadView({
+  performance,
   workspaces,
   selectedWorkspaceId,
   runtime,
@@ -247,6 +250,7 @@ export function NewThreadView({
               }
             />
           </div>
+          {performance}
         </div>
       </div>
     </section>

@@ -112,7 +112,7 @@ export function ForkModal({
               className={`new-thread__environment ${environment === "worktree" ? "new-thread__environment--active" : ""}`}
               data-testid="fork-environment-worktree"
               disabled={!canUseWorktree}
-              title={canUseWorktree ? undefined : "This workspace can't create worktrees."}
+              title={canUseWorktree ? undefined : t("fork.noWorktrees")}
               type="button"
               onClick={() => setEnvironment("worktree")}
             >
@@ -122,9 +122,7 @@ export function ForkModal({
 
           <div className="tree-modal__footer">
             <div className="tree-modal__hint">
-              {environment === "worktree"
-                ? "A fresh worktree is created and the forked thread opens there."
-                : "The forked thread opens in the same folder as the original."}
+              {environment === "worktree" ? t("fork.newWorktree") : t("fork.sameFolder")}
             </div>
             <div className="tree-modal__actions">
               <button
@@ -143,7 +141,7 @@ export function ForkModal({
                 type="button"
                 onClick={() => onSubmit(environment)}
               >
-                {submitting ? "Forking…" : "Fork thread"}
+                {submitting ? t("fork.inProgress") : t("fork.action")}
               </button>
             </div>
           </div>

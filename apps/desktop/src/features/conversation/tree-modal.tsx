@@ -319,7 +319,7 @@ export function TreeModal({
           <div>
             <div className="tree-modal__eyebrow">{t("local.copy074")}</div>
             <h2 className="tree-modal__title">
-              {step === "summary" ? "Switch branch" : "Browse branches"}
+              {step === "summary" ? t("tree.switch") : t("tree.browse")}
             </h2>
           </div>
           <button
@@ -369,10 +369,10 @@ export function TreeModal({
               />
               <div className="tree-modal__meta">
                 {searching
-                  ? "Search expands matching branches."
+                  ? t("tree.searchExpands")
                   : currentLeafId
-                    ? "Tree opens at the most recent entries."
-                    : "Select a node to branch from it."}
+                    ? t("tree.recent")
+                    : t("tree.select")}
               </div>
             </div>
 
@@ -496,10 +496,10 @@ export function TreeModal({
             <div className="tree-modal__footer">
               <div className="tree-modal__hint">
                 {submitting
-                  ? "Switching branches…"
+                  ? t("tree.switchingBranches")
                   : summaryMode === "none"
-                    ? "The current branch will be left as-is."
-                    : "The summary will be attached to the branch you switch to."}
+                    ? t("tree.leave")
+                    : t("tree.attachSummary")}
               </div>
               <div className="tree-modal__actions">
                 <button
@@ -521,7 +521,7 @@ export function TreeModal({
                   type="button"
                   onClick={handleSubmit}
                 >
-                  {submitting ? "Switching…" : "Switch branch"}
+                  {submitting ? t("tree.switching") : t("tree.switch")}
                 </button>
               </div>
             </div>

@@ -83,6 +83,7 @@
 
 .model-selector__filter-input {
   width: 100%;
+  padding-right: 34px !important;
   box-sizing: border-box;
   padding: 6px 10px;
   border-radius: var(--radius-sm);
@@ -206,4 +207,24 @@
   background: var(--surface-muted);
   border-color: transparent;
   color: var(--muted-strong);
+}
+
+.model-selector__clear {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--muted-strong);
+}
+.model-selector__clear:hover {
+  background: var(--overlay-hover);
+  color: var(--text-strong);
+}
+.model-selector__clear:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }

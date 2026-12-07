@@ -1627,3 +1627,54 @@
     transition: none;
   }
 }
+
+/* Keep adjacent process lines compact without affecting message spacing. */
+.timeline-tool-group {
+  min-height: 25px;
+  padding-block: 1px;
+  gap: 5px;
+  line-height: 1.25;
+}
+.pi-reader__entry[data-entry-kind="tool"] .timeline-tool {
+  gap: 0;
+}
+.pi-reader__reply-actions .timeline-turn-marker__usage {
+  display: inline-block;
+  line-height: 1.3;
+}
+
+/* Usage and timestamps remain readable without hovering the response. */
+.pi-reader__reply-actions {
+  opacity: 1;
+  transform: none;
+}
+
+.timeline-tool__pre {
+  max-height: 24rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.timeline-tool__pre:focus-visible {
+  outline: 2px solid var(--focus-ring-border);
+  outline-offset: -2px;
+}
+.timeline-tool__more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.timeline-tool__more button {
+  color: var(--accent);
+  border-radius: 5px;
+  padding: 4px 6px;
+}
+.timeline-tool__more button:hover {
+  background: var(--overlay-hover);
+}
+.timeline-tool__more button:focus-visible {
+  outline: 2px solid var(--focus-ring-border);
+}

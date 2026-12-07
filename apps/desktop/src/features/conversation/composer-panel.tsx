@@ -8,7 +8,7 @@ import {
   type RefObject,
   type SetStateAction,
 } from "react";
-import type { ExtensionFlagValues, SessionUsageSnapshot } from "@pi-gui/session-driver";
+import type { ExtensionFlagValues } from "@pi-gui/session-driver";
 import type { RuntimeSnapshot } from "@pi-gui/session-driver/runtime-types";
 import type {
   ComposerAttachment,
@@ -33,7 +33,6 @@ import type {
   ModelOnboardingState,
   ModelOnboardingSettingsSection,
 } from "../settings/model-onboarding";
-import { ContextMeter } from "./context-meter";
 import { ModelSelector } from "./model-selector";
 import { ExtensionNotices } from "../extensions/extension-notices";
 import { ExtensionFlagsBadge } from "../threads/extension-flags-selector";
@@ -41,10 +40,10 @@ import type { ExtensionDockModel } from "../extensions/extension-session-ui";
 
 interface ComposerPanelProps {
   readonly preparingTaskDraft?: boolean;
+  readonly performance?: ReactNode;
   readonly selectedSession: SessionRecord;
   readonly lastError?: string;
   readonly runtime?: RuntimeSnapshot;
-  readonly usage?: SessionUsageSnapshot;
   /** Flag values this thread's pi session started with. */
   readonly extensionFlags?: ExtensionFlagValues;
   readonly activeSlashCommand?: ComposerSlashCommand;
@@ -101,10 +100,10 @@ interface ComposerPanelProps {
 
 export function ComposerPanel({
   preparingTaskDraft = false,
+  performance,
   selectedSession,
   lastError,
   runtime,
-  usage,
   extensionFlags,
   activeSlashCommand,
   activeSlashCommandMeta,
@@ -248,7 +247,6 @@ export function ComposerPanel({
                     onSetModel={onSetModel}
                     onSetThinking={onSetThinking}
                   />
-                  <ContextMeter usage={usage} />
                   {isRunning && hasComposerInput ? (
                     <button
                       aria-label={t("local.copy026")}
@@ -276,6 +274,7 @@ export function ComposerPanel({
           }
         />
       </div>
+      {performance}
       {preparingTaskDraft ? (
         <div className="composer__footer-row">
           <p className="composer__hint" role="status" data-testid="composer-prepare-task-status">

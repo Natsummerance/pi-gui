@@ -1,3 +1,4 @@
+import "./workbench-polish.css";
 import { useTranslation } from "../../i18n";
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
 import {

@@ -22,6 +22,8 @@ export function SidebarToggleButton({
       <button
         aria-label={t("local.copy166")}
         aria-pressed={!collapsed}
+        aria-expanded={!collapsed}
+        aria-controls="primary-sidebar"
         className="icon-button sidebar-toggle__button"
         data-testid="sidebar-toggle"
         ref={ref}

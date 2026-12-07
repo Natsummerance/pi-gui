@@ -90,10 +90,12 @@ export function PinnedCards({
                 {canCollapse ? (
                   <button
                     aria-expanded={!collapsed}
-                    aria-label={`${collapsed ? "Expand" : "Collapse"} ${pin.card.title}`}
+                    aria-label={t(collapsed ? "resources.expandNamed" : "resources.collapseNamed", {
+                      name: pin.card.title,
+                    })}
                     className="pinned-card__control icon-button"
                     data-testid="pinned-card-toggle"
-                    title={collapsed ? "Expand" : "Collapse"}
+                    title={t(collapsed ? "resources.expand" : "resources.collapse")}
                     type="button"
                     onClick={() => onToggle(pin)}
                   >
@@ -101,7 +103,7 @@ export function PinnedCards({
                   </button>
                 ) : null}
                 <button
-                  aria-label={`Hide ${pin.card.title}`}
+                  aria-label={t("resources.hide", { name: pin.card.title })}
                   className="pinned-card__control icon-button"
                   data-testid="pinned-card-dismiss"
                   title={t("local.copy120")}

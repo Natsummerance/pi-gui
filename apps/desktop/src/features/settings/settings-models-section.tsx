@@ -134,6 +134,13 @@ export function SettingsModelsSection({
               type="search"
               value={query}
               onChange={(event) => setQuery(event.currentTarget.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape" && query) {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setQuery("");
+                }
+              }}
             />
           </label>
         </div>
@@ -194,15 +201,19 @@ export function SettingsModelsSection({
                 <ModelRow isDefault={false} key={modelPattern(model)} model={model} />
               ))}
             </div>
-          ) : (
+          ) : null}
+          {!searching ? (
             <button
               className="resource-list__more"
               type="button"
-              onClick={() => setShowUnconnected(true)}
+              aria-expanded={showUnconnected}
+              onClick={() => setShowUnconnected((current) => !current)}
             >
-              {t("ui.showValueModels", { length: unconnectedModels.length })}
+              {showUnconnected
+                ? t("resources.showLess")
+                : t("ui.showValueModels", { length: unconnectedModels.length })}
             </button>
-          )}
+          ) : null}
         </section>
       ) : null}
     </>

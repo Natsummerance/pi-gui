@@ -2,6 +2,7 @@ import { useTranslation } from "../../i18n";
 import {
   memo,
   useCallback,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -9,6 +10,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { createPortal } from "react-dom";
 import type {
   DisplayTimelineItem,
   TimelineTranscriptItem,
@@ -27,6 +29,7 @@ import { sameRowContent, type TimelineRow } from "./timeline-layout";
 import type { OpenTurnChange } from "./turn-changes-card";
 import type { WorkspaceFileLine } from "./workspace-file-line";
 import { SparkIcon } from "../../ui/icons";
+import "./turn-navigator.css";
 
 interface ThreadSearchModel {
   readonly isOpen: boolean;
@@ -125,6 +128,21 @@ export function ConversationTimeline({
     for (const item of transcript) if (item.kind === "message") indices.set(item.id, index++);
     return indices;
   }, [transcript]);
+  const turns = useMemo(() => {
+    const result: { id: string; prompt: string; reply: string }[] = [];
+    let pending: { id: string; prompt: string; reply: string } | undefined;
+    for (const item of transcript) {
+      if (item.kind !== "message") continue;
+      if (item.role === "user") {
+        if (pending?.reply) result.push(pending);
+        pending = { id: item.id, prompt: item.text, reply: "" };
+      } else if (item.role === "assistant" && pending && item.text.trim()) {
+        pending.reply = item.text;
+      }
+    }
+    if (!running && pending?.reply) result.push(pending);
+    return result;
+  }, [transcript, running]);
   return (
     <ExtensionToolLabelsContext.Provider value={extensionToolLabels}>
       <section
@@ -171,6 +189,7 @@ export function ConversationTimeline({
             ) : (
               <div
                 className="timeline timeline--virtualized"
+                id="conversation-transcript"
                 data-testid="transcript"
                 style={{ height: viewport.totalHeight }}
               >
@@ -211,6 +230,13 @@ export function ConversationTimeline({
               </div>
             )}
           </div>
+          {turns.length > 0 && !isTranscriptLoading && !transcriptFailed ? (
+            <TurnNavigator
+              turns={turns}
+              activeId={viewport.activeTurnId}
+              onNavigate={viewport.navigateToRow}
+            />
+          ) : null}
           {!transcriptFailed && viewport.showJumpToLatest ? (
             <ReaderJump onClick={viewport.jumpToLatest}>{t("local.copy042")}</ReaderJump>
           ) : null}
@@ -218,6 +244,80 @@ export function ConversationTimeline({
         {annotationSelection.layer}
       </section>
     </ExtensionToolLabelsContext.Provider>
+  );
+}
+
+function TurnNavigator({
+  turns,
+  activeId,
+  onNavigate,
+}: {
+  readonly turns: readonly { id: string; prompt: string; reply: string }[];
+  readonly activeId?: string;
+  readonly onNavigate: (id: string) => void;
+}) {
+  const { t } = useTranslation();
+  const [preview, setPreview] = useState<{ id: string; x: number; y: number } | null>(null);
+  const previewId = useId();
+  const shorten = (value: string) => {
+    const text = Array.from(value.slice(0, 1024).replace(/\s+/g, " ").trim());
+    return text.slice(0, 150).join("") + (value.length > 1024 || text.length > 150 ? "…" : "");
+  };
+  const selected = preview ? turns.find((turn) => turn.id === preview.id) : undefined;
+  const show = (id: string, target: HTMLElement) => {
+    const rect = target.getBoundingClientRect();
+    setPreview({
+      id,
+      x: Math.max(8, rect.left - 326),
+      y: Math.max(8, Math.min(window.innerHeight - 200, rect.top - 16)),
+    });
+  };
+  return (
+    <>
+      <nav
+        className="turn-navigator"
+        aria-label={t("reader.turnNavigation")}
+        data-testid="turn-navigator"
+        onScroll={() => setPreview(null)}
+      >
+        {turns.map((turn, index) => (
+          <button
+            type="button"
+            key={turn.id}
+            data-testid="turn-nav-item"
+            className="turn-navigator__item"
+            aria-current={activeId === turn.id ? "location" : undefined}
+            aria-label={t("reader.turnNumber", { number: index + 1 })}
+            aria-describedby={preview?.id === turn.id ? previewId : undefined}
+            onPointerEnter={(event) => show(turn.id, event.currentTarget)}
+            onPointerLeave={() => setPreview(null)}
+            onFocus={(event) => show(turn.id, event.currentTarget)}
+            onBlur={() => setPreview(null)}
+            onClick={() => {
+              setPreview(null);
+              onNavigate(turn.id);
+            }}
+          >
+            <span className="turn-navigator__tick" aria-hidden="true" />
+          </button>
+        ))}
+      </nav>
+      {selected && preview
+        ? createPortal(
+            <div
+              className="turn-navigator__preview"
+              role="tooltip"
+              style={{ left: preview.x, top: preview.y }}
+            >
+              <strong>{t("reader.turnPrompt")}</strong>
+              <span>{shorten(selected.prompt)}</span>
+              <strong>{t("reader.turnReply")}</strong>
+              <span>{shorten(selected.reply)}</span>
+            </div>,
+            document.body,
+          )
+        : null}
+    </>
   );
 }
 
@@ -287,7 +387,7 @@ function TranscriptHydrateError({
           disabled={retrying || !onRetry}
           onClick={onRetry}
         >
-          {retrying ? "Retrying…" : t("local.copy193")}
+          {retrying ? t("activity.retrying") : t("local.copy193")}
         </button>
       </div>
     </div>
@@ -431,7 +531,12 @@ function isSameDisplayItem(a: DisplayTimelineItem, b: DisplayTimelineItem): bool
       a.text === b.text &&
       a.createdAt === b.createdAt &&
       a.attachments === b.attachments &&
-      a.sourceMessageId === b.sourceMessageId
+      a.sourceMessageId === b.sourceMessageId &&
+      a.turnUsage?.durationMs === b.turnUsage?.durationMs &&
+      a.turnUsage?.tokens?.input === b.turnUsage?.tokens?.input &&
+      a.turnUsage?.tokens?.output === b.turnUsage?.tokens?.output &&
+      a.turnUsage?.tokens?.cacheRead === b.turnUsage?.tokens?.cacheRead &&
+      a.turnUsage?.tokens?.cacheWrite === b.turnUsage?.tokens?.cacheWrite
     );
   }
   if (a.kind === "tool" && b.kind === "tool") {

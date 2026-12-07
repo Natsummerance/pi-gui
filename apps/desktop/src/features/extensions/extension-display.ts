@@ -1,3 +1,4 @@
+import type { Translate } from "../../i18n/translate";
 import type {
   RuntimeExtensionRecord,
   RuntimeSourceScope,
@@ -49,4 +50,22 @@ export function extensionGroupLabel(extension: RuntimeExtensionRecord): string {
   if (isPiGuiBuiltinExtension(extension)) return PI_GUI_TOOLS_LABEL;
   if (isPiAddonExtension(extension)) return PI_ADDONS_LABEL;
   return sourceScopeGroupLabel(extension.sourceInfo.scope);
+}
+
+/** Built-in scope labels only. User-provided extension names and descriptions stay unchanged. */
+export function localizedResourceGroup(label: string, t: Translate): string {
+  switch (label) {
+    case "Workspace":
+      return t("resources.workspace");
+    case "User":
+      return t("resources.user");
+    case "This session":
+      return t("resources.session");
+    case PI_ADDONS_LABEL:
+      return t("resources.builtIn");
+    case PI_GUI_TOOLS_LABEL:
+      return t("resources.guiTools");
+    default:
+      return label;
+  }
 }

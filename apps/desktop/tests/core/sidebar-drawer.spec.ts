@@ -27,7 +27,14 @@ async function resizeWindow(harness: DesktopHarness, window: Page, width: number
 }
 
 async function expectSidebarCollapsed(window: Page, collapsed: boolean): Promise<void> {
-  await expect(window.locator(".sidebar")).toHaveCount(collapsed ? 0 : 1);
+  const sidebar = window.locator(".sidebar");
+  await expect(sidebar).toHaveCount(1);
+  if (collapsed) {
+    await expect(sidebar).toHaveClass(/sidebar--rail-only/);
+    await expect(window.locator(".pi-library")).toBeHidden();
+  } else {
+    await expect(window.locator(".pi-library")).toBeVisible();
+  }
   await expect.poll(async () => (await getDesktopState(window)).sidebarCollapsed).toBe(collapsed);
 }
 
@@ -99,12 +106,9 @@ for (const width of NARROW_WIDTHS) {
       await expectDrawerClosed(window);
       await expect(window.getByTestId("sidebar-toggle")).toBeFocused();
 
-      // Controls inside the drawer keep it open; Escape first closes their menu.
+      // The grouping control updates the view without closing the drawer.
       await reopenDrawer(window);
-      await window.getByRole("button", { name: "Customize Sidebar" }).click();
-      await expect(window.getByRole("menu", { name: "Customize Sidebar" })).toBeVisible();
-      await window.keyboard.press("Escape");
-      await expect(window.getByRole("menu", { name: "Customize Sidebar" })).toHaveCount(0);
+      await chooseThreadGrouping(window, "workspace");
       await expectDrawerOpen(window);
 
       // So does the workspace actions menu, which has no menu role of its own.

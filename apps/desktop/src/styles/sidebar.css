@@ -181,38 +181,6 @@
   transform: none;
 }
 
-.workspace-menu.thread-grouping__menu,
-.workspace-menu.thread-grouping__submenu {
-  position: fixed;
-  top: auto;
-  right: auto;
-  bottom: auto;
-  left: auto;
-  width: max-content;
-  min-width: 0;
-  max-width: max-content;
-  z-index: 80;
-  letter-spacing: normal;
-  text-transform: none;
-}
-
-.thread-grouping__parent--open {
-  background: var(--surface-muted);
-}
-
-.thread-grouping__option {
-  justify-content: flex-start;
-  gap: 8px;
-}
-
-.thread-grouping__check {
-  width: 16px;
-  height: 16px;
-  display: grid;
-  place-items: center;
-  flex: none;
-}
-
 .thread-history-toggle {
   min-height: 28px;
   padding: 4px 8px 4px 26px;

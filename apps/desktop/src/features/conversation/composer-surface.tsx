@@ -234,7 +234,9 @@ export function ComposerSurface({
                 ) : null}
               </span>
               <button
-                aria-label={`Clear ${displayUiText(t, activeSlashCommand.title)}`}
+                aria-label={t("composer.clearCommand", {
+                  name: displayUiText(t, activeSlashCommand.title),
+                })}
                 className="composer__slash-intent-clear"
                 type="button"
                 onClick={onClearSlashCommand}
@@ -266,7 +268,7 @@ export function ComposerSurface({
                     </>
                   )}
                   <button
-                    aria-label={`Remove ${attachment.name}`}
+                    aria-label={t("composer.removeAttachment", { name: attachment.name })}
                     className="composer-attachment__remove"
                     type="button"
                     onClick={() => onRemoveAttachment(attachment.id)}
@@ -512,6 +514,7 @@ function MentionMenuItem({
   readonly onSelect: (option: MentionOption) => void;
   readonly onEnableExtension: (option: ExtensionMentionOption) => void;
 }) {
+  const { t } = useTranslation();
   if (option.kind === "extension") {
     return (
       <div
@@ -537,7 +540,7 @@ function MentionMenuItem({
               <span className="mention-menu__filename">{option.displayName}</span>
               {option.enabled ? null : (
                 <span className="mention-menu__badge">
-                  {option.enabling ? "Enabling" : "Disabled"}
+                  {option.enabling ? t("composer.enabling") : t("composer.disabled")}
                 </span>
               )}
             </span>
@@ -546,13 +549,13 @@ function MentionMenuItem({
         </button>
         {option.enabled ? null : (
           <button
-            aria-label={`Enable ${option.displayName}`}
+            aria-label={t("composer.enableExtension", { name: option.displayName })}
             className="mention-menu__enable"
             disabled={option.enabling}
             type="button"
             onClick={() => onEnableExtension(option)}
           >
-            {option.enabling ? "Enabling" : "Enable"}
+            {option.enabling ? t("composer.enabling") : t("composer.enable")}
           </button>
         )}
       </div>

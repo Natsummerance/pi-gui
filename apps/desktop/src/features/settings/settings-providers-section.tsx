@@ -168,6 +168,13 @@ export function SettingsProvidersSection({
               type="search"
               value={providerQuery}
               onChange={(event) => setProviderQuery(event.currentTarget.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape" && providerQuery) {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setProviderQuery("");
+                }
+              }}
             />
           </label>
         </div>
@@ -189,13 +196,16 @@ export function SettingsProvidersSection({
             </div>
           )}
         </div>
-        {hiddenAvailableCount > 0 ? (
+        {!providerQuery.trim() && availableProviders.length > COLLAPSED_AVAILABLE_COUNT ? (
           <button
             className="resource-list__more"
             type="button"
-            onClick={() => setShowAllAvailable(true)}
+            aria-expanded={showAllAvailable}
+            onClick={() => setShowAllAvailable((current) => !current)}
           >
-            {t("ui.showValueMore2", { hiddenAvailableCount: hiddenAvailableCount })}
+            {showAllAvailable
+              ? t("resources.showLess")
+              : t("ui.showValueMore2", { hiddenAvailableCount })}
           </button>
         ) : null}
       </section>

@@ -1,5 +1,6 @@
 import { useTranslation } from "../../i18n";
 import type { RefObject } from "react";
+import "../../styles/thread-search-polish.css";
 
 interface ThreadSearchBarProps {
   readonly query: string;
@@ -28,6 +29,10 @@ export function ThreadSearchBar({
     <div className="thread-search-bar" data-testid="thread-search-bar">
       <input
         ref={inputRef}
+        aria-label={t("local.copy065")}
+        aria-controls="conversation-transcript"
+        autoComplete="off"
+        spellCheck={false}
         className="thread-search-bar__input"
         type="text"
         placeholder={t("local.copy065")}
@@ -44,11 +49,35 @@ export function ThreadSearchBar({
           } else if (e.key === "Escape") {
             e.preventDefault();
             onClose();
+          } else if (e.key === "ArrowDown" && matchCount > 0) {
+            e.preventDefault();
+            onNext();
+          } else if (e.key === "ArrowUp" && matchCount > 0) {
+            e.preventDefault();
+            onPrev();
           }
         }}
       />
-      <span className="thread-search-bar__count">
-        {query ? (matchCount > 0 ? `${activeIndex + 1} / ${matchCount}` : "0 results") : ""}
+      {query ? (
+        <button
+          className="thread-search-bar__clear"
+          aria-label={t("conversation.clearSearch")}
+          title={t("conversation.clearSearch")}
+          type="button"
+          onClick={() => {
+            onSearch("");
+            inputRef.current?.focus();
+          }}
+        >
+          ×
+        </button>
+      ) : null}
+      <span className="thread-search-bar__count" role="status" aria-live="polite">
+        {query
+          ? matchCount > 0
+            ? `${activeIndex + 1} / ${matchCount}`
+            : t("conversation.noMatches")
+          : ""}
       </span>
       <div className="thread-search-bar__actions">
         <button

@@ -6,6 +6,7 @@ import {
   type RefObject,
   type SetStateAction,
 } from "react";
+import { useTranslation } from "../../../i18n";
 import type { DesktopAppState, WorkspaceSessionTarget } from "../../../../contracts/desktop-state";
 import type { PiDesktopApi } from "../../../../contracts/ipc";
 import {
@@ -69,6 +70,7 @@ export function useThreadActions({
   openScheduledEditor,
   flushComposerDraft,
 }: UseThreadActionsParams): ThreadMenuState {
+  const { t } = useTranslation();
   const [openMenu, setOpenMenu] = useState<OpenThreadMenu | null>(null);
   const [renameSessionId, setRenameSessionId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
@@ -187,6 +189,24 @@ export function useThreadActions({
     actionsFor: (subject) =>
       buildThreadActions(subject, handlers).map((action) => ({
         ...action,
+        title:
+          action.id === "rename-thread"
+            ? t("threadAction.rename")
+            : action.id === "pin-thread"
+              ? t(subject.session.pinnedAt ? "threadAction.unpin" : "threadAction.pin")
+              : action.id === "archive-thread"
+                ? t("threadAction.archive")
+                : action.id === "restore-thread"
+                  ? t("threadAction.restore")
+                  : action.id === "mark-read"
+                    ? t("threadAction.markRead")
+                    : action.id === "scheduled-task"
+                      ? t(
+                          handlers.hasScheduledTask(subject)
+                            ? "threadAction.editSchedule"
+                            : "threadAction.addSchedule",
+                        )
+                      : t("threadAction.copyId"),
         run: () => {
           setOpenMenu(null);
           action.run();

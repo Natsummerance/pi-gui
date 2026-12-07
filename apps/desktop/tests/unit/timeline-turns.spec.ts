@@ -183,6 +183,14 @@ test("a prompt groups actual usage across tool-only and final model calls", () =
     durationMs: 7500,
     tokens: { input: 70, output: 10, cacheRead: 140, cacheWrite: 2 },
   });
+  const folded = foldTurnProcesses(rows, new Map(), false);
+  expect(folded.at(-1)).toMatchObject({
+    id: "answer",
+    turnUsage: {
+      durationMs: 7500,
+      tokens: { input: 70, output: 10, cacheRead: 140, cacheWrite: 2 },
+    },
+  });
 });
 
 test("folds a completed turn as one disclosure and preserves the final answer", () => {

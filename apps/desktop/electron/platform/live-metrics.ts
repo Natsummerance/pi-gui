@@ -9,7 +9,7 @@ import type { LiveMetrics } from "../../contracts/live-metrics";
 const run = promisify(execFile);
 let previousNetwork:
   { interfaceName: string; received: number; sent: number; time: number } | undefined;
-let previous: { idle: number; total: number } | undefined;
+let previous: { idle: number; total: number; time: number } | undefined;
 
 function cpuPercent(): number | null {
   const next = cpus().reduce(
@@ -20,8 +20,9 @@ function cpuPercent(): number | null {
     { idle: 0, total: 0 },
   );
   const old = previous;
-  previous = next;
-  if (!old || next.total <= old.total) return null;
+  const time = performance.now();
+  previous = { ...next, time };
+  if (!old || time - old.time > 20000 || next.total <= old.total) return null;
   return Math.max(0, Math.min(100, 100 * (1 - (next.idle - old.idle) / (next.total - old.total))));
 }
 
@@ -85,6 +86,7 @@ async function network(): Promise<LiveMetrics["network"]> {
       !prior ||
       prior.interfaceName !== name ||
       next.time <= prior.time ||
+      next.time - prior.time > 20000 ||
       received < prior.received ||
       sent < prior.sent
     )

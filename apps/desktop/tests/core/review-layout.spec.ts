@@ -3,6 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { expect, test } from "@playwright/test";
+import { LOCALE_STORAGE_KEY } from "../../src/i18n/preference";
 import {
   chooseReviewScope,
   commitAllInGitRepo,
@@ -103,6 +104,15 @@ test("Review shows the diff beside a filterable file tree with Staged and Unstag
     await expect(tree).toHaveCount(0);
     await panel.getByRole("button", { name: "Show file tree", exact: true }).click();
     await expect(tree).toBeVisible();
+    await window.evaluate((key) => {
+      localStorage.setItem(key, "zh-CN");
+      window.dispatchEvent(new StorageEvent("storage", { key, newValue: "zh-CN" }));
+    }, LOCALE_STORAGE_KEY);
+    const chinesePanel = window.locator("section.review-panel");
+    await expect(chinesePanel.getByRole("button", { name: "隐藏文件树", exact: true })).toBeVisible();
+    await expect(chinesePanel.locator(".review-panel__scope")).toContainText("未暂存");
+    await chinesePanel.getByRole("button", { name: "隐藏文件树", exact: true }).click();
+    await expect(chinesePanel.getByRole("button", { name: "显示文件树", exact: true })).toBeVisible();
   } finally {
     await harness.close();
   }

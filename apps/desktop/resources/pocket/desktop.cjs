@@ -9,6 +9,14 @@ function problem(status, message) {
   return Object.assign(new Error(message), { status });
 }
 
+function publicSessionUsage(usage) {
+  if (!usage) return undefined;
+  const pickCounts = (value) => value && ["input", "output", "cacheRead", "cacheWrite"].every((key) => Number.isFinite(value[key]) && value[key] >= 0)
+    ? Object.fromEntries(["input", "output", "cacheRead", "cacheWrite"].map((key) => [key, value[key]])) : undefined;
+  const context = usage.context && { tokens: usage.context.tokens, contextWindow: usage.context.contextWindow };
+  return { totals: pickCounts(usage.totals), context };
+}
+
 function collectTurnUsage(transcript, running) {
   const perPrompt = new Map();
   for (let start = 0; start < transcript.length; start++) {
@@ -91,6 +99,7 @@ function start(
         title: session.title,
         status: session.status,
         compaction: session.compactionState,
+        usage: publicSessionUsage(state.sessionUsageBySession?.[q.workspaceId + ":" + q.sessionId]),
         config: session.config,
         dialogs,
         from,

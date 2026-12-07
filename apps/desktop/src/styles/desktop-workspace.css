@@ -3,7 +3,7 @@
   --sidebar-width: clamp(285px, 24vw, 380px);
   --activity-width: 46px;
   --desktop-toolbar-height: 44px;
-  --pi-chrome: color-mix(in srgb, var(--main) 62%, var(--sidebar));
+  --pi-chrome: var(--main);
 }
 
 .shell > .sidebar {
@@ -503,4 +503,65 @@
 
 .enable-transparency .shell {
   --pi-chrome: var(--surface);
+}
+
+/* Keep the activity rail available when the conversation library is collapsed. */
+.shell--sidebar-collapsed {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.shell > .sidebar--rail-only {
+  width: var(--activity-width);
+  grid-template-columns: var(--activity-width);
+  background: var(--sidebar);
+}
+.sidebar--rail-only .pi-library,
+.sidebar--rail-only .pi-library__index {
+  display: none;
+}
+.sidebar--rail-only .pi-activity {
+  border-right: 0;
+}
+.shell--sidebar-collapsed .topbar {
+  margin-left: 0;
+  padding-left: var(--titlebar-collapsed-main-padding-left);
+}
+.topbar {
+  border-bottom: 0;
+}
+.shell > .sidebar {
+  border-right: 0;
+}
+.shell > .sidebar:not(.sidebar--rail-only)::after {
+  content: "";
+  position: absolute;
+  inset: var(--desktop-toolbar-height) 0 0 auto;
+  width: 1px;
+  background: var(--line);
+  pointer-events: none;
+}
+
+/* The window title area is one continuous draggable surface. */
+.workbench__tabbar {
+  border-bottom: 0;
+}
+
+/* Window controls and the activity dock share one uninterrupted surface. */
+.shell > .sidebar,
+.shell > .sidebar--rail-only {
+  background: var(--main);
+  background-image: none;
+}
+.shell .sidebar .pi-activity {
+  position: relative;
+  border-right: 0;
+}
+.shell .sidebar .pi-activity::after {
+  content: "";
+  position: absolute;
+  top: var(--desktop-toolbar-height);
+  right: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--line);
+  pointer-events: none;
 }

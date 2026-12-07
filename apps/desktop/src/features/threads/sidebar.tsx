@@ -4,14 +4,12 @@ import {
   forwardRef,
   useContext,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
   type MutableRefObject,
   type ReactNode,
 } from "react";
-import { createPortal } from "react-dom";
 import {
   DndContext,
   DragOverlay,
@@ -40,7 +38,6 @@ import type {
 } from "../../../contracts/desktop-state";
 import {
   ArchiveIcon,
-  CheckIcon,
   ChatIcon,
   ChevronDownIcon,
   ChevronRightIcon,
@@ -88,6 +85,8 @@ import type { DesktopAppState } from "../../../contracts/desktop-state";
 import { applySnapshotIfNewer } from "../../app/desktop-app-state";
 
 interface SidebarProps {
+  readonly collapsed: boolean;
+  readonly onExpandSidebar: () => void;
   readonly activeView: AppView;
   readonly selectedWorkspace: WorkspaceRecord | undefined;
   readonly selectedSession: SessionRecord | undefined;
@@ -121,6 +120,19 @@ interface SidebarProps {
 }
 
 type LibrarySectionId = "pinned" | "projects" | "recent";
+const LIBRARY_SECTIONS: readonly LibrarySectionId[] = ["pinned", "projects", "recent"];
+const LIBRARY_CLOSED_KEY = "pi-gui.library-closed-sections";
+
+function readClosedLibrarySections(): ReadonlySet<LibrarySectionId> {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(LIBRARY_CLOSED_KEY) ?? "[]");
+    return new Set(
+      Array.isArray(saved) ? LIBRARY_SECTIONS.filter((section) => saved.includes(section)) : [],
+    );
+  } catch {
+    return new Set();
+  }
+}
 
 function LibrarySection({
   id,
@@ -246,9 +258,15 @@ export function Sidebar(props: SidebarProps) {
     sidebarWidth === undefined ? undefined : { "--sidebar-width": `${sidebarWidth}px` };
   const [activeId, setActiveId] = useState<string | null>(null);
   const [archivedOpen, setArchivedOpen] = useState(false);
-  const [closedSections, setClosedSections] = useState<ReadonlySet<LibrarySectionId>>(
-    () => new Set(),
-  );
+  const [closedSections, setClosedSections] =
+    useState<ReadonlySet<LibrarySectionId>>(readClosedLibrarySections);
+  useEffect(() => {
+    try {
+      localStorage.setItem(LIBRARY_CLOSED_KEY, JSON.stringify([...closedSections]));
+    } catch {
+      // The current window still keeps its own navigation state.
+    }
+  }, [closedSections]);
   const setSectionOpen = (id: LibrarySectionId, open: boolean) => {
     setClosedSections((current) => {
       if (current.has(id) === !open) return current;
@@ -532,16 +550,22 @@ export function Sidebar(props: SidebarProps) {
   }
 
   return (
-    <aside className="sidebar" id="primary-sidebar" style={sidebarWidthStyle}>
-      <PaneResizeHandle
-        className="sidebar__resize-handle"
-        label={t("local.copy167")}
-        controls="primary-sidebar"
-        edge="right"
-        bounds={sidebarWidthBounds}
-        onResize={setSidebarWidth}
-        onReset={() => setSidebarWidth(undefined)}
-      />
+    <aside
+      className={`sidebar${props.collapsed ? " sidebar--rail-only" : ""}`}
+      id="primary-sidebar"
+      style={sidebarWidthStyle}
+    >
+      {!props.collapsed ? (
+        <PaneResizeHandle
+          className="sidebar__resize-handle"
+          label={t("local.copy167")}
+          controls="primary-sidebar"
+          edge="right"
+          bounds={sidebarWidthBounds}
+          onResize={setSidebarWidth}
+          onReset={() => setSidebarWidth(undefined)}
+        />
+      ) : null}
       <nav className="pi-activity" aria-label="Pi GUI">
         <button
           className="pi-activity__brand"
@@ -549,7 +573,10 @@ export function Sidebar(props: SidebarProps) {
           title={t("local.copy168")}
           aria-label={t("local.copy168")}
           aria-current={activeView === "threads" ? "page" : undefined}
-          onClick={() => onSetActiveView("threads")}
+          onClick={() => {
+            if (props.collapsed) props.onExpandSidebar();
+            onSetActiveView("threads");
+          }}
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
             <path
@@ -1107,7 +1134,7 @@ function WorkspaceFolderContent(
           }}
         >
           <input
-            aria-label={`Rename ${workspace.name}`}
+            aria-label={t("activity.renameWorkspace", { name: workspace.name })}
             className="workspace-rename__input"
             ref={wsMenu.workspaceRenameInputRef}
             value={wsMenu.workspaceRenameDraft}
@@ -1311,203 +1338,24 @@ function ThreadGroupingControl({
   readonly onChange: (grouping: ThreadGrouping) => void;
 }) {
   const { t } = useTranslation();
-
-  const [open, setOpen] = useState(false);
-  const [submenuOpen, setSubmenuOpen] = useState(false);
-  const [menuStyle, setMenuStyle] = useState<CSSProperties>({});
-  const [submenuStyle, setSubmenuStyle] = useState<CSSProperties>({});
-  const wrapRef = useRef<HTMLSpanElement | null>(null);
-  const buttonRef = useRef<HTMLButtonElement | null>(null);
-  const menuRef = useRef<HTMLDivElement | null>(null);
-  const groupingRef = useRef<HTMLButtonElement | null>(null);
-  const submenuRef = useRef<HTMLDivElement | null>(null);
-  const submenuTimer = useRef<number | null>(null);
-
-  const closeSubmenuSoon = () => {
-    if (submenuTimer.current !== null) {
-      window.clearTimeout(submenuTimer.current);
-    }
-    submenuTimer.current = window.setTimeout(() => {
-      submenuTimer.current = null;
-      setSubmenuOpen(false);
-    }, 140);
-  };
-
-  const keepSubmenu = () => {
-    if (submenuTimer.current !== null) {
-      window.clearTimeout(submenuTimer.current);
-      submenuTimer.current = null;
-    }
-    setSubmenuOpen(true);
-  };
-
-  const closeMenu = () => {
-    if (submenuTimer.current !== null) {
-      window.clearTimeout(submenuTimer.current);
-      submenuTimer.current = null;
-    }
-    setSubmenuOpen(false);
-    setOpen(false);
-  };
-
-  useEffect(() => {
-    if (!open) {
-      return undefined;
-    }
-    const handlePointerDown = (event: MouseEvent) => {
-      const target = event.target as Node;
-      if (wrapRef.current?.contains(target) || menuRef.current?.contains(target)) {
-        return;
-      }
-      closeMenu();
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        closeMenu();
-      }
-    };
-    window.addEventListener("mousedown", handlePointerDown);
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.removeEventListener("mousedown", handlePointerDown);
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [open]);
-
-  useEffect(
-    () => () => {
-      if (submenuTimer.current !== null) {
-        window.clearTimeout(submenuTimer.current);
-      }
-    },
-    [],
-  );
-
-  useLayoutEffect(() => {
-    if (!open || !buttonRef.current) {
-      return;
-    }
-    const rect = buttonRef.current.getBoundingClientRect();
-    setMenuStyle({
-      top: rect.bottom + 6,
-      left: rect.right,
-      right: "auto",
-      width: "max-content",
-      transform: "translateX(-100%)",
-    });
-  }, [open]);
-
-  useLayoutEffect(() => {
-    if (!submenuOpen || !groupingRef.current) {
-      return;
-    }
-    const rect = groupingRef.current.getBoundingClientRect();
-    const gap = 6;
-    const width = submenuRef.current?.offsetWidth ?? 0;
-    const openRight = rect.right + gap;
-    const left =
-      width > 0 && openRight + width > window.innerWidth - 8
-        ? Math.max(8, rect.left - gap - width)
-        : openRight;
-    setSubmenuStyle({
-      top: rect.top - 6,
-      left,
-      right: "auto",
-      width: "max-content",
-    });
-  }, [submenuOpen]);
-
+  const next = grouping === "time" ? "workspace" : "time";
+  const label = next === "time" ? t("activity.groupByTime") : t("activity.groupByWorkspace");
   return (
-    <span className="shortcut-tooltip-wrap thread-grouping" ref={wrapRef}>
+    <span className="shortcut-tooltip-wrap thread-grouping">
       <button
-        ref={buttonRef}
-        aria-expanded={open}
-        aria-haspopup="menu"
-        aria-label={t("local.copy179")}
-        className="icon-button"
         type="button"
-        onClick={() => {
-          if (open) {
-            closeMenu();
-            return;
-          }
-          setOpen(true);
-        }}
+        className="icon-button"
+        data-testid="grouping-toggle"
+        data-grouping={grouping}
+        aria-label={label}
+        title={label}
+        onClick={() => onChange(next)}
       >
         <CustomizeSidebarIcon />
       </button>
-      {open ? null : (
-        <span className="shortcut-tooltip" role="tooltip">
-          {t("local.copy179")}
-        </span>
-      )}
-      {open
-        ? createPortal(
-            <div ref={menuRef}>
-              <div
-                aria-label={t("local.copy179")}
-                className="workspace-menu thread-grouping__menu"
-                role="menu"
-                style={menuStyle}
-              >
-                <button
-                  ref={groupingRef}
-                  aria-expanded={submenuOpen}
-                  aria-haspopup="menu"
-                  className={`workspace-menu__item${submenuOpen ? " thread-grouping__parent--open" : ""}`}
-                  role="menuitem"
-                  type="button"
-                  onClick={() => {
-                    keepSubmenu();
-                  }}
-                  onMouseEnter={keepSubmenu}
-                  onMouseLeave={closeSubmenuSoon}
-                >
-                  <span>{t("local.copy180")}</span>
-                  <ChevronRightIcon />
-                </button>
-              </div>
-              {submenuOpen ? (
-                <div
-                  ref={submenuRef}
-                  aria-label={t("local.copy180")}
-                  className="workspace-menu thread-grouping__submenu"
-                  role="menu"
-                  style={submenuStyle}
-                  onMouseEnter={keepSubmenu}
-                  onMouseLeave={closeSubmenuSoon}
-                >
-                  {(
-                    [
-                      ["time", t("local.copy142")],
-                      ["workspace", t("local.copy002")],
-                    ] as const
-                  ).map(([value, label]) => (
-                    <button
-                      key={value}
-                      aria-checked={grouping === value}
-                      className="workspace-menu__item thread-grouping__option"
-                      role="menuitemradio"
-                      type="button"
-                      onClick={() => {
-                        closeMenu();
-                        if (value !== grouping) {
-                          onChange(value);
-                        }
-                      }}
-                    >
-                      <span aria-hidden="true" className="thread-grouping__check">
-                        {grouping === value ? <CheckIcon /> : null}
-                      </span>
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-            </div>,
-            document.body,
-          )
-        : null}
+      <span className="shortcut-tooltip" role="tooltip">
+        {label}
+      </span>
     </span>
   );
 }
@@ -1764,7 +1612,9 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(
     const children = thread.children ?? [];
     const childrenOpen = !tree?.collapsed.has(threadKey);
     const pinned = Boolean(thread.session.pinnedAt);
-    const actionContext = showContext ? ` in ${thread.contextLabel}` : "";
+    const actionContext = showContext
+      ? t("activity.contextSuffix", { context: thread.contextLabel })
+      : "";
     const shortcut = tree?.shortcuts?.get(sessionThreadKey(thread));
     const shortcutBadge = overlay ? undefined : shortcut;
     const menuOpen =
@@ -1810,7 +1660,10 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(
             <button
               type="button"
               className="session-row__tree-toggle"
-              aria-label={`${childrenOpen ? "Collapse" : "Expand"} children of ${thread.session.title}`}
+              aria-label={t(
+                childrenOpen ? "activity.collapseChildren" : "activity.expandChildren",
+                { name: thread.session.title },
+              )}
               aria-expanded={childrenOpen}
               onClick={(event) => {
                 event.stopPropagation();
@@ -1878,7 +1731,10 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(
             <span className="session-row__action-cluster">
               {!archived ? (
                 <button
-                  aria-label={`${pinned ? "Unpin" : "Pin"} ${thread.session.title}${actionContext}`}
+                  aria-label={t(pinned ? "activity.unpinNamed" : "activity.pinNamed", {
+                    name: thread.session.title,
+                    context: actionContext,
+                  })}
                   aria-pressed={pinned}
                   className="icon-button session-row__action session-row__pin-action"
                   type="button"
@@ -1892,7 +1748,10 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(
               ) : null}
               <span className="shortcut-tooltip-wrap session-row__tooltip-wrap">
                 <button
-                  aria-label={`${archived ? "Restore" : "Archive"} ${thread.session.title}${actionContext}`}
+                  aria-label={t(archived ? "activity.restoreNamed" : "activity.archiveNamed", {
+                    name: thread.session.title,
+                    context: actionContext,
+                  })}
                   className="icon-button session-row__action"
                   type="button"
                   onClick={(event) => {
@@ -1930,7 +1789,7 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(
             }}
           >
             <input
-              aria-label={`Rename thread ${thread.session.title}`}
+              aria-label={t("activity.renameNamed", { name: thread.session.title })}
               className="workspace-rename__input"
               // Mounts when a rename starts, including after the sidebar or a
               // collapsed group opens to reveal the row.
@@ -1967,7 +1826,7 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(
             className="session-tree__children"
             data-parent-session-id={thread.session.id}
             role="group"
-            aria-label={`Children of ${thread.session.title}`}
+            aria-label={t("activity.children", { name: thread.session.title })}
           >
             {children.map((child) => (
               <HistoryThreadRow

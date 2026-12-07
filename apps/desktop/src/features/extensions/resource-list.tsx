@@ -1,4 +1,5 @@
 import { useTranslation } from "../../i18n";
+import { localizedResourceGroup } from "./extension-display";
 import { useState, type ReactNode } from "react";
 import { ArrowUpIcon } from "../../ui/icons";
 import { SettingsSwitch } from "../settings/settings-controls";
@@ -71,7 +72,8 @@ function ResourceGroup({
   return (
     <section className="settings-section">
       <h3 className="settings-section__title">
-        {group.label} <span className="resource-list__count">{group.items.length}</span>
+        {localizedResourceGroup(group.label, t)}{" "}
+        <span className="resource-list__count">{group.items.length}</span>
       </h3>
       <div className="settings-group">
         {visible.map((item) => (
@@ -79,6 +81,7 @@ function ResourceGroup({
             <button
               className="resource-row__main"
               data-resource-id={item.id}
+              title={item.description ? `${item.title} — ${item.description}` : item.title}
               type="button"
               onClick={() => onOpen(item.id)}
             >
@@ -105,16 +108,27 @@ function ResourceGroup({
             <SettingsSwitch
               checked={item.enabled}
               disabled={!item.onToggle}
-              label={`Enable ${item.title}`}
+              label={t("resources.enable", { name: item.title })}
               onChange={(enabled) => item.onToggle?.(enabled)}
             />
           </div>
         ))}
       </div>
-      {hiddenCount > 0 ? (
-        <button className="resource-list__more" type="button" onClick={() => setShowAll(true)}>
-          {t("local.copy122")}
-          {hiddenCount} {t("local.copy123")}
+      {!expanded && group.items.length > COLLAPSED_ROW_COUNT ? (
+        <button
+          className="resource-list__more"
+          type="button"
+          aria-expanded={showAll}
+          onClick={() => setShowAll((current) => !current)}
+        >
+          {showAll ? (
+            t("resources.showLess")
+          ) : (
+            <>
+              {t("local.copy122")}
+              {hiddenCount} {t("local.copy123")}
+            </>
+          )}
         </button>
       ) : null}
     </section>

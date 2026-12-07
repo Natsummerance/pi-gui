@@ -43,7 +43,7 @@ test("collapses adjacent tools and reveals their original rows for inspection an
         timestamp,
         callId,
         success: true,
-        output: `Contents of ${callId}`,
+        output: callId === "second" ? "A".repeat(25000) + "end marker" : `Contents of ${callId}`,
       });
     }
     const group = page.getByTestId("timeline-tool-group");
@@ -59,6 +59,15 @@ test("collapses adjacent tools and reveals their original rows for inspection an
     await tool.first().locator(".timeline-tool__header").click();
     await expect(tool.first().locator(".timeline-tool__body")).toContainText("Contents of first");
     await waitForTimelineLayout(page);
+    await tool.nth(1).locator(".timeline-tool__header").click();
+    const longOutput = tool.nth(1);
+    await expect(longOutput).toContainText("Output shortened for display");
+    await expect(longOutput.locator("pre")).not.toContainText("end marker");
+    await longOutput.getByRole("button", { name: "Show full output" }).click();
+    await expect(longOutput.locator("pre")).toContainText("end marker");
+    await longOutput.getByRole("button", { name: "Show less" }).click();
+    await expect(longOutput.locator("pre")).not.toContainText("end marker");
+    await waitForTimelineLayout(page);
     await group.click();
     await expect(tool).toHaveCount(0);
 
@@ -66,6 +75,13 @@ test("collapses adjacent tools and reveals their original rows for inspection an
     const search = page.getByTestId("thread-search-bar").locator("input");
     await search.fill("second-fixture.txt");
     await expect(page.locator("mark.thread-find-active")).toBeVisible();
+    await search.fill("missing-fixture-value");
+    await expect(page.getByTestId("thread-search-bar").getByRole("status")).toHaveText(
+      "No matches",
+    );
+    await page.getByRole("button", { name: "Clear search" }).click();
+    await expect(search).toHaveValue("");
+    await expect(search).toBeFocused();
     await search.press("Escape");
     await expect(tool).toHaveCount(0);
   } finally {

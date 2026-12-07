@@ -113,6 +113,9 @@ test("Files workbench puts the explorer to the right of an open file pane", asyn
     await expect(editor.getByTestId("file-workbench-preview")).toContainText("export const ready");
 
     await window.getByTestId("file-workbench-filter").fill("app.ts");
+    await window.getByTestId("file-workbench-filter").press("Escape");
+    await expect(window.getByTestId("file-workbench-filter")).toHaveValue("");
+    await window.getByTestId("file-workbench-filter").fill("app.ts");
     await expect(
       tree.locator('.file-workbench__tree-row--file[data-file-path="README.md"]'),
     ).toHaveCount(0);

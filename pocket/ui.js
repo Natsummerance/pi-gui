@@ -34,6 +34,7 @@ let alertTimer;
 let dialogKey = "";
 let sending = false;
 let loadingOlder = false;
+let statusKey = "";
 
 let locale = localStorage.getItem("pi-pocket:locale") || (navigator.language.toLowerCase().startsWith("zh") ? "zh-CN" : "en");
 const translations = {
@@ -107,7 +108,19 @@ const translations = {
   "工作台": "Workspace",
   "会话记录": "Conversation",
   "等待回应": "Awaiting response",
-  "过程": "Activity"
+  "过程": "Activity",
+  "会话用量": "Session usage",
+  "输入": "Input",
+  "输出": "Output",
+  "缓存读取": "Cache read",
+  "缓存写入": "Cache write",
+  "上下文": "Context",
+  "累计用量包括压缩及缓存预热请求。": "Session totals include compaction and cache-warming requests.",
+  "会话或问题已变化，请刷新。": "The chat or question changed. Refresh and try again.",
+  "模型已不可用。": "This model is no longer available.",
+  "思考档位不可用。": "This thinking level is unavailable.",
+  "请选择本题提供的选项。": "Choose an available option.",
+  "Pi 未能完成此操作，请查看桌面状态。": "Pi could not complete this action. Check the desktop status."
 };
 function tr(text) { return locale === "en" ? (translations[text] || text) : text; }
 function applyLanguage() {
@@ -116,6 +129,9 @@ function applyLanguage() {
   document.querySelectorAll("[data-i18n-placeholder]").forEach((element) => { element.placeholder = tr(element.dataset.i18nPlaceholder); });
   document.querySelectorAll("[data-i18n-aria]").forEach((element) => { element.setAttribute("aria-label", tr(element.dataset.i18nAria)); });
   $("language").textContent = locale === "en" ? "中文" : "EN";
+  $("language").setAttribute("aria-label", locale === "en" ? "Switch to Chinese" : "切换为英文");
+  $("language").title = locale === "en" ? "Switch to Chinese" : "切换为英文";
+  if (statusKey) $("status").textContent = tr(statusKey);
   rowElements.forEach((row) => { row.signature = ""; });
   renderedStructure = "";
   if (thread) renderThread(thread);
@@ -127,6 +143,7 @@ $("language").onclick = () => {
 };
 
 function status(state, label) {
+  statusKey = Object.entries(translations).find(([, value]) => value === label)?.[0] || label;
   $("status").dataset.state = state;
   if ($("status").textContent !== label) $("status").textContent = label;
 }
@@ -167,7 +184,7 @@ async function api(url, data, timeout = 10000) {
     catch { result = null; }
     if (!response.ok) {
       if (response.status === 401 && url !== "/login" && requestRevision === revision) logoutView();
-      throw Object.assign(new Error(result?.error || tr("连接暂不可用。")), { status: response.status });
+      throw Object.assign(new Error(result?.error ? tr(result.error) : tr("连接暂不可用。")), { status: response.status });
     }
     if (result === null || typeof result !== "object") throw new Error(tr("Pi 返回了无效响应。"));
     return result;
@@ -256,6 +273,7 @@ function clearThread() {
   renderedStructure = "";
   $("rows").replaceChildren();
   $("questions").replaceChildren();
+  $("session-status").hidden = true;
   $("older").hidden = $("latest").hidden = true;
   $("message").value = "";
   $("workspaceName").textContent = "";
@@ -350,7 +368,16 @@ $("switch").onclick = () => void choose();
 const roles = { user: "你", assistant: "Pi", thinking: "思考", activity: "工具与进度", summary: "摘要" };
 const rowState = { running: "进行中", success: "完成", error: "失败" };
 
-function renderRow(existing, entry) {
+function validCounts(values) {
+  return values && ["input", "output", "cacheRead", "cacheWrite"].every((key) => Number.isFinite(values[key]) && values[key] >= 0);
+}
+function countsTotal(values) { return values.input + values.output + values.cacheRead + values.cacheWrite; }
+function formatCounts(values) {
+  return [["输入", "input"], ["输出", "output"], ["缓存读取", "cacheRead"], ["缓存写入", "cacheWrite"]]
+    .map(([label, key]) => `${tr(label)} ${values[key].toLocaleString(locale)}`).join(" · ");
+}
+
+function renderRow(existing, entry, tokens) {
   const role = tr(roles[entry.role] || entry.role || "Pi");
   const fold = entry.kind === "tool" || ["thinking", "activity"].includes(entry.role);
   const shape = fold ? "fold" : "message";
@@ -363,8 +390,17 @@ function renderRow(existing, entry) {
     container.append(heading, text, detail);
     if (fold) article.append(container);
     const footer = node("time", undefined, "message-time");
-    if (!fold) article.append(footer);
-    existing = { article, heading, text, detail, container, shape, footer };
+    let meta, tokenDetails, tokenSummary, tokenBody;
+    if (!fold) {
+      meta = node("div", undefined, "message-meta");
+      tokenDetails = node("details", undefined, "reply-usage");
+      tokenSummary = node("summary");
+      tokenBody = node("p");
+      tokenDetails.append(tokenSummary, tokenBody);
+      meta.append(tokenDetails, footer);
+      article.append(meta);
+    }
+    existing = { article, heading, text, detail, container, shape, footer, meta, tokenDetails, tokenSummary, tokenBody };
   }
   existing.article.classList.toggle("user", entry.role === "user");
   existing.container.dataset.status = entry.status || "";
@@ -374,7 +410,13 @@ function renderRow(existing, entry) {
   if (existing.detail.textContent !== entry.detail) existing.detail.textContent = entry.detail;
   existing.text.hidden = !entry.text;
   existing.detail.hidden = !entry.detail;
-  if (existing.footer) {
+  if (existing.meta) {
+    const showUsage = entry.role === "assistant" && validCounts(tokens);
+    existing.tokenDetails.hidden = !showUsage;
+    if (showUsage) {
+      existing.tokenSummary.textContent = `${countsTotal(tokens).toLocaleString(locale)} Token`;
+      existing.tokenBody.textContent = formatCounts(tokens);
+    }
     const stamp = Date.parse(entry.createdAt || "");
     existing.footer.textContent = Number.isFinite(stamp)
       ? new Date(stamp).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })
@@ -417,6 +459,7 @@ function mergeRows(next, older = false) {
   const activeIds = new Set();
   const ordered = [...rowData.entries()].sort(([left], [right]) => left - right);
   const display = [];
+  const usageByFinalId = new Map();
   let turn = [];
   function flushTurn() {
     if (!turn.length) return;
@@ -425,13 +468,16 @@ function mergeRows(next, older = false) {
     const last = turn[turn.length - 1];
     const hasFinal = last && last.role === "assistant" && last.kind === "message";
     const final = hasFinal ? turn.pop() : null;
-    if (turn.length || prompt?.turnUsage?.tokens || prompt?.turnUsage?.durationMs) {
+    if (turn.length || prompt?.turnUsage?.durationMs) {
       const start = Date.parse(prompt?.createdAt || "");
       const end = Date.parse(final?.createdAt || "");
       const duration = prompt?.turnUsage?.durationMs ?? (Number.isFinite(start) && Number.isFinite(end) && end > start ? end - start : null);
-      display.push({ type: "activity", entries: turn, duration, tokens: prompt?.turnUsage?.tokens, key: prompt?.id ?? turn[0].id });
+      display.push({ type: "activity", entries: turn, duration, key: prompt?.id ?? turn[0].id });
     }
-    if (final) display.push({ type: "row", entry: final });
+    if (final) {
+      if (validCounts(prompt?.turnUsage?.tokens)) usageByFinalId.set(final.id, prompt.turnUsage.tokens);
+      display.push({ type: "row", entry: final });
+    }
     turn = [];
   }
   for (const [, entry] of ordered) {
@@ -442,16 +488,17 @@ function mergeRows(next, older = false) {
   for (const [, entry] of ordered) {
     activeIds.add(entry.id);
     const existing = rowElements.get(entry.id);
-    const signature = JSON.stringify(entry) + locale;
+    const tokens = usageByFinalId.get(entry.id);
+    const signature = JSON.stringify(entry) + JSON.stringify(tokens) + locale;
     if (!existing || existing.signature !== signature) {
-      const updated = renderRow(existing, entry);
+      const updated = renderRow(existing, entry, tokens);
       updated.signature = signature;
       rowElements.set(entry.id, updated);
     }
   }
   // Do not move unchanged DOM on polling: the user may be selecting text or reading a tool.
   const structure = JSON.stringify(display.map((part) =>
-    part.type === "row" ? ["row", part.entry.id] : ["activity", part.key, part.duration, part.tokens, ...part.entries.map((entry) => entry.id)]));
+    part.type === "row" ? ["row", part.entry.id] : ["activity", part.key, part.duration, ...part.entries.map((entry) => entry.id)]));
   if (renderedStructure !== structure) {
     const fragment = document.createDocumentFragment();
     for (const part of display) {
@@ -474,16 +521,6 @@ function mergeRows(next, older = false) {
         ? tr("过程")
         : locale === "en" ? `Worked for ${seconds}s` : `耗时 ${seconds} 秒`;
       const entries = part.entries.map((entry) => rowElements.get(entry.id).article);
-      if (part.tokens) {
-        const stats = node("p", undefined, "turn-token-stats");
-        const values = part.tokens;
-        stats.textContent = locale === "en"
-          ? `Input ${values.input} · Output ${values.output} · Cache read ${values.cacheRead} · Cache write ${values.cacheWrite}`
-          : `输入 ${values.input} · 输出 ${values.output} · 缓存读取 ${values.cacheRead} · 缓存写入 ${values.cacheWrite}`;
-        entries.unshift(stats);
-        const total = values.input + values.output + values.cacheRead + values.cacheWrite;
-        group.summary.textContent += ` · ${total.toLocaleString(locale)} Token`;
-      }
       group.content.replaceChildren(...entries);
       fragment.append(group.element);
     }
@@ -596,6 +633,33 @@ function updateControls() {
 
 $("message").addEventListener("input", updateControls);
 
+function renderSessionStatus(usage) {
+  const bar = $("session-status");
+  const totals = usage?.totals;
+  const context = usage?.context;
+  const hasTotals = validCounts(totals);
+  const hasContext = Number.isFinite(context?.tokens) && context.tokens >= 0 && Number.isFinite(context.contextWindow) && context.contextWindow > 0;
+  bar.hidden = !hasTotals && !hasContext;
+  if (bar.hidden) return;
+  const parts = [];
+  if (hasTotals) parts.push(`${countsTotal(totals).toLocaleString(locale)} Token`);
+  if (hasContext) parts.push(`${tr("上下文")} ${(context.tokens / context.contextWindow * 100).toFixed(0)}%`);
+  bar.textContent = parts.join(" · ");
+  bar.setAttribute("aria-label", `${tr("会话用量")} · ${bar.textContent}`);
+}
+$("session-status").onclick = () => {
+  const usage = thread?.usage;
+  if (!usage) return;
+  const body = openSheet(tr("会话用量"));
+  if (validCounts(usage.totals)) {
+    body.append(node("p", formatCounts(usage.totals)), node("p", tr("累计用量包括压缩及缓存预热请求。"), "muted"));
+  }
+  const context = usage.context;
+  if (Number.isFinite(context?.tokens) && context.tokens >= 0 && Number.isFinite(context.contextWindow) && context.contextWindow > 0) {
+    body.append(node("p", `${tr("上下文")} ${context.tokens.toLocaleString(locale)} / ${context.contextWindow.toLocaleString(locale)}`));
+  }
+};
+
 function renderThread(next) {
   thread = next;
   $("title").textContent = next.title;
@@ -607,6 +671,7 @@ function renderThread(next) {
     next.status === "running" ? tr("Pi 正在工作") : tr("Mac 已连接"),
   );
   mergeRows(next);
+  renderSessionStatus(next.usage);
   showQuestions(next.dialogs);
   updateControls();
 }

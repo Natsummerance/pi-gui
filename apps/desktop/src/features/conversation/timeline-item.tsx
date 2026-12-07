@@ -153,7 +153,7 @@ function TimelineMessage({
   annotationMarkers,
   onOpenAnnotation,
 }: {
-  readonly item: SessionTranscriptMessage;
+  readonly item: SessionTranscriptMessage & { readonly turnUsage?: TimelineTurnMarker };
   readonly sourceMessageIndex?: number;
   readonly onForkFromMessage?: (messageIndex: number, preview?: string) => void;
   readonly scheduledOrigin?: ScheduledTaskOrigin;
@@ -260,9 +260,7 @@ function TimelineMessage({
               <button
                 type="button"
                 className="timeline-item__action"
-                title={
-                  onForkFromMessage ? t("local.copy071") : "Fork is available when the run finishes"
-                }
+                title={onForkFromMessage ? t("local.copy071") : t("activity.forkAfterRun")}
                 aria-label={t("local.copy071")}
                 data-testid="fork-from-message"
                 disabled={!onForkFromMessage}
@@ -272,6 +270,7 @@ function TimelineMessage({
                 <span className="timeline-item__action-label">{t("local.copy072")}</span>
               </button>
             ) : null}
+            {item.turnUsage?.tokens ? <TurnUsage item={item.turnUsage} /> : null}
             {clock}
           </footer>
         ) : clock ? (
@@ -458,11 +457,31 @@ function TimelineToolCallItem({
   const inlineDetail = item.status === "error" ? item.detail : undefined;
   const images = toolOutputImages(item.output);
 
-  const handleCopy = () => {
-    const text = diffText ?? formatToolContent(item.input, item.output);
-    void navigator.clipboard.writeText(text).catch((error: unknown) => {
-      console.error("[renderer] navigator.clipboard.writeText failed", error);
-    });
+  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">("idle");
+  const [showFullOutput, setShowFullOutput] = useState(false);
+  const fullOutput = useMemo(
+    () => formatToolContent(item.input, item.output),
+    [item.input, item.output],
+  );
+  const outputTruncated = !diffText && fullOutput.length > 24000;
+  useEffect(() => {
+    if (copyStatus === "idle") return;
+    const timer = window.setTimeout(() => setCopyStatus("idle"), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copyStatus]);
+  const copyLabel =
+    copyStatus === "copied"
+      ? t("conversation.toolCopied")
+      : copyStatus === "failed"
+        ? t("conversation.toolCopyFailed")
+        : t("local.copy073");
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(diffText ?? fullOutput);
+      setCopyStatus("copied");
+    } catch {
+      setCopyStatus("failed");
+    }
   };
 
   return (
@@ -475,6 +494,7 @@ function TimelineToolCallItem({
           className="timeline-tool__header"
           type="button"
           aria-expanded={expanded}
+          title={extractFilename(item.input) || compactLabel}
           disabled={!hasContent}
           onClick={() => onToggle?.(item.callId)}
         >
@@ -545,9 +565,13 @@ function TimelineToolCallItem({
                   className="icon-button timeline-tool__copy"
                   type="button"
                   onClick={handleCopy}
-                  aria-label={t("local.copy073")}
+                  aria-label={copyLabel}
+                  title={copyLabel}
                 >
-                  <CopyIcon />
+                  {copyStatus === "copied" ? <CheckIcon /> : <CopyIcon />}
+                  <span className="sr-only" aria-live="polite">
+                    {copyStatus === "idle" ? "" : copyLabel}
+                  </span>
                 </button>
               </div>
               <InlineDiff diff={diffText} language={diffLanguage} />
@@ -559,12 +583,30 @@ function TimelineToolCallItem({
                   className="icon-button timeline-tool__copy"
                   type="button"
                   onClick={handleCopy}
-                  aria-label={t("local.copy073")}
+                  aria-label={copyLabel}
+                  title={copyLabel}
                 >
-                  <CopyIcon />
+                  {copyStatus === "copied" ? <CheckIcon /> : <CopyIcon />}
+                  <span className="sr-only" aria-live="polite">
+                    {copyStatus === "idle" ? "" : copyLabel}
+                  </span>
                 </button>
               </div>
-              <pre className="timeline-tool__pre">{formatToolContent(item.input, item.output)}</pre>
+              <pre className="timeline-tool__pre" tabIndex={0}>
+                {outputTruncated && !showFullOutput ? fullOutput.slice(0, 24000) : fullOutput}
+              </pre>
+              {outputTruncated ? (
+                <div className="timeline-tool__more">
+                  <span>{!showFullOutput ? t("conversation.toolTruncated") : ""}</span>
+                  <button
+                    type="button"
+                    aria-expanded={showFullOutput}
+                    onClick={() => setShowFullOutput((current) => !current)}
+                  >
+                    {t(showFullOutput ? "conversation.toolShowLess" : "conversation.toolShowAll")}
+                  </button>
+                </div>
+              ) : null}
             </>
           )}
         </div>
@@ -676,8 +718,6 @@ function TimelineTurnMarkerItem({
     locale === "zh-CN"
       ? duration?.replace(/h/g, "小时").replace(/m/g, "分").replace(/s/g, "秒")
       : duration;
-  const tokens = item.tokens;
-  const number = new Intl.NumberFormat(locale);
   return (
     <div className="timeline-turn-marker" data-testid="timeline-turn-marker">
       <div className="timeline-turn-marker__stats">
@@ -699,40 +739,43 @@ function TimelineTurnMarkerItem({
             {t("activity.worked", { duration: localizedDuration })}
           </span>
         ) : null}
-        {tokens ? (
-          <details className="timeline-turn-marker__usage">
-            <summary>
-              {t("activity.turnTokens", {
-                total: number.format(
-                  tokens.input + tokens.output + tokens.cacheRead + tokens.cacheWrite,
-                ),
-              })}
-            </summary>
-            <dl>
-              <dt>{t("activity.turnInput")}</dt>
-              <dd>{number.format(tokens.input)}</dd>
-              <dt>{t("activity.turnOutput")}</dt>
-              <dd>{number.format(tokens.output)}</dd>
-              <dt>{t("activity.turnCacheRead")}</dt>
-              <dd>{number.format(tokens.cacheRead)}</dd>
-              <dt>{t("activity.turnCacheWrite")}</dt>
-              <dd>{number.format(tokens.cacheWrite)}</dd>
-              {item.durationMs && item.durationMs > 0 ? (
-                <>
-                  <dt>{t("activity.turnRate")}</dt>
-                  <dd>
-                    {number.format(
-                      Math.round(((tokens.output * 1000) / item.durationMs) * 10) / 10,
-                    )}{" "}
-                    tok/s
-                  </dd>
-                </>
-              ) : null}
-            </dl>
-          </details>
-        ) : null}
       </div>
     </div>
+  );
+}
+
+function TurnUsage({ item }: { readonly item: TimelineTurnMarker }) {
+  const { t, locale } = useTranslation();
+  const tokens = item.tokens;
+  if (!tokens) return null;
+  const number = new Intl.NumberFormat(locale);
+  return (
+    <details className="timeline-turn-marker__usage">
+      <summary>
+        {t("activity.turnTokens", {
+          total: number.format(tokens.input + tokens.output + tokens.cacheRead + tokens.cacheWrite),
+        })}
+      </summary>
+      <dl>
+        <dt>{t("activity.turnInput")}</dt>
+        <dd>{number.format(tokens.input)}</dd>
+        <dt>{t("activity.turnOutput")}</dt>
+        <dd>{number.format(tokens.output)}</dd>
+        <dt>{t("activity.turnCacheRead")}</dt>
+        <dd>{number.format(tokens.cacheRead)}</dd>
+        <dt>{t("activity.turnCacheWrite")}</dt>
+        <dd>{number.format(tokens.cacheWrite)}</dd>
+        {item.durationMs && item.durationMs > 0 ? (
+          <>
+            <dt>{t("activity.turnRate")}</dt>
+            <dd>
+              {number.format(Math.round(((tokens.output * 1000) / item.durationMs) * 10) / 10)}{" "}
+              tok/s
+            </dd>
+          </>
+        ) : null}
+      </dl>
+    </details>
   );
 }
 

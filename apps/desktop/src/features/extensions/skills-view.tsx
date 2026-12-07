@@ -4,7 +4,7 @@ import type { WorkspaceRecord } from "../../../contracts/desktop-state";
 import { titleCase } from "../../lib/string-utils";
 import { SkillIcon } from "../../ui/icons";
 import { SettingsGroup, SettingsRow } from "../settings/settings-utils";
-import { sourceScopeGroupLabel } from "./extension-display";
+import { localizedResourceGroup, sourceScopeGroupLabel } from "./extension-display";
 import { displayPath, ResourceDetail } from "./resource-detail";
 import { ResourceEmptyState, ResourceList, type ResourceListGroup } from "./resource-list";
 
@@ -42,12 +42,8 @@ export function SkillsTab({
   const list =
     skills.length === 0 ? (
       <ResourceEmptyState
-        title={searching ? "No skills match" : "No skills yet"}
-        body={
-          searching
-            ? "Try another name, description or slash command."
-            : "Skills are discovered in this workspace and your user skill folders. Create one, or refresh after adding one."
-        }
+        title={searching ? t("resources.noSkillsMatch") : t("resources.noSkills")}
+        body={searching ? t("resources.trySkill") : t("resources.discoverSkills")}
       />
     ) : (
       <ResourceList
@@ -84,7 +80,7 @@ export function SkillsTab({
               ) : null}
             </>
           }
-          backLabel="All skills"
+          backLabel={t("resources.allSkills")}
           enabled={selected.enabled}
           icon={<SkillIcon />}
           subtitle={selected.slashCommand}
@@ -101,17 +97,19 @@ export function SkillsTab({
               title={t("local.copy127")}
               description={
                 selected.disableModelInvocation
-                  ? "Only runs when you type its slash command."
-                  : "pi can also choose this skill on its own when it fits the task."
+                  ? t("resources.slashOnlyDescription")
+                  : t("resources.automaticDescription")
               }
             >
               <span className="settings-row__value">
-                {selected.disableModelInvocation ? "Slash command only" : "Automatic"}
+                {selected.disableModelInvocation
+                  ? t("resources.slashOnly")
+                  : t("resources.automatic")}
               </span>
             </SettingsRow>
             <SettingsRow
               title={t("local.copy110")}
-              description={sourceScopeGroupLabel(selected.scope)}
+              description={localizedResourceGroup(sourceScopeGroupLabel(selected.scope), t)}
             >
               <code className="resource-detail__code" title={selected.filePath}>
                 {displayPath(selected.filePath, workspace.path)}

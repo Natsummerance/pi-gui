@@ -306,3 +306,14 @@ nav button span { font-size:10px; }
 #composer .actions { min-height:48px; margin:0; padding:0 8px 5px; border:1px solid var(--line); border-top:0; border-radius:0 0 18px 18px; background:var(--surface); }
 #send { min-width:40px; min-height:40px; border-radius:50%; }
 #sheet .workspace-group { border:0; }
+
+/* Compact response and session metrics, matching the desktop hierarchy. */
+.message-meta { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:5px; color:var(--muted); font-size:11px; }
+.message-meta .message-time { margin:0; }
+.message.user .message-meta { justify-content:flex-end; }
+.message .reply-usage { padding:0; border:0; border-radius:0; font-size:11px; }
+.message .reply-usage > summary { min-height:24px; padding:0; font-weight:400; }
+.message .reply-usage > p { margin:3px 0 0; max-width:24rem; }
+.session-status { flex:none; align-self:center; max-width:100%; padding:3px 12px max(6px, env(safe-area-inset-bottom)); border:0; background:var(--surface); color:var(--muted); font-size:11px; }
+.session-status[hidden] { display:none; }
+#composer:has(+ .session-status:not([hidden])) { padding-bottom:3px; }

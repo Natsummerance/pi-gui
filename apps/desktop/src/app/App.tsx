@@ -992,38 +992,38 @@ export default function App() {
           ref={sidebarDrawer.toggleRef}
         />
       ) : null}
-      {!snapshot.sidebarCollapsed ? (
-        <Sidebar
-          activeView={snapshot.activeView}
-          selectedWorkspace={selectedWorkspace}
-          selectedSession={selectedSession}
-          visibleWorkspaces={visibleWorkspaces}
-          threadSidebarModel={threadSidebarModel ?? buildThreadSidebarModel(snapshot)}
-          threadShortcutOrderRef={threadShortcutOrderRef}
-          threadGrouping={snapshot.threadGrouping}
-          collapsedWorkspaceIds={snapshot.collapsedWorkspaceIds}
-          linkedWorktreeByWorkspaceId={linkedWorktreeByWorkspaceId}
-          wsMenu={wsMenu}
-          threadMenu={threadMenu}
-          api={api}
-          setSnapshot={setSnapshot}
-          updateSnapshot={updateSnapshot}
-          onNewThread={sidebarDrawer.thenDismiss((workspaceId?: string) =>
-            newThread.openSurface(
-              workspaceId ?? selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id,
-            ),
-          )}
-          onSetActiveView={setActiveView}
-          onSearchThreads={() => commands.setPaletteMode("commands")}
-          onOpenSkills={openSkills}
-          onOpenExtensions={openExtensions}
-          onOpenSettings={openSettings}
-          onArchiveSession={threadMenu.archive}
-          onSelectSession={sidebarDrawer.thenDismiss(handleSelectSession)}
-          onSetSessionPinned={threadMenu.setPinned}
-          onUnarchiveSession={threadMenu.restore}
-        />
-      ) : null}
+      <Sidebar
+        collapsed={snapshot.sidebarCollapsed}
+        onExpandSidebar={commands.togglePrimarySidebar}
+        activeView={snapshot.activeView}
+        selectedWorkspace={selectedWorkspace}
+        selectedSession={selectedSession}
+        visibleWorkspaces={visibleWorkspaces}
+        threadSidebarModel={threadSidebarModel ?? buildThreadSidebarModel(snapshot)}
+        threadShortcutOrderRef={threadShortcutOrderRef}
+        threadGrouping={snapshot.threadGrouping}
+        collapsedWorkspaceIds={snapshot.collapsedWorkspaceIds}
+        linkedWorktreeByWorkspaceId={linkedWorktreeByWorkspaceId}
+        wsMenu={wsMenu}
+        threadMenu={threadMenu}
+        api={api}
+        setSnapshot={setSnapshot}
+        updateSnapshot={updateSnapshot}
+        onNewThread={sidebarDrawer.thenDismiss((workspaceId?: string) =>
+          newThread.openSurface(
+            workspaceId ?? selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id,
+          ),
+        )}
+        onSetActiveView={setActiveView}
+        onSearchThreads={() => commands.setPaletteMode("commands")}
+        onOpenSkills={openSkills}
+        onOpenExtensions={openExtensions}
+        onOpenSettings={openSettings}
+        onArchiveSession={threadMenu.archive}
+        onSelectSession={sidebarDrawer.thenDismiss(handleSelectSession)}
+        onSetSessionPinned={threadMenu.setPinned}
+        onUnarchiveSession={threadMenu.restore}
+      />
 
       <main className={mainClassName} style={workbenchWidth.style}>
         <Topbar
@@ -1048,7 +1048,6 @@ export default function App() {
             snapshot.activeView === "threads" && selectedSession ? displayedSessionTitle : undefined
           }
         >
-          <PerformancePanel api={api} />
           {snapshot.activeView === "threads" && selectedWorkspace && selectedSession ? (
             <ChatHeaderActions
               actions={selectedThreadActions}
@@ -1143,6 +1142,7 @@ export default function App() {
                 onAddAttachments={newThread.addAttachments}
                 onRemoveAttachment={newThread.removeAttachment}
                 onSubmit={newThread.startThread}
+                performance={<PerformancePanel api={api} turnCount={0} toolCount={0} />}
               />
             ) : (
               <section className="canvas canvas--empty">
@@ -1216,11 +1216,6 @@ export default function App() {
                 composerDraft={composerDraft}
                 composerRef={composerRef}
                 runtime={selectedModelRuntime}
-                usage={
-                  selectedSessionKey
-                    ? snapshot?.sessionUsageBySession[selectedSessionKey]
-                    : undefined
-                }
                 extensionFlags={snapshot.extensionFlagsBySession[selectedSessionKey]}
                 provider={resolvedSessionProvider}
                 modelId={resolvedSessionModelId}
@@ -1281,6 +1276,21 @@ export default function App() {
                 onDismissExtensionDock={shownExtensionDock.dismiss}
                 extensionNotices={selectedExtensionUi?.notices}
                 annotations={transcriptAnnotations}
+                performance={
+                  <PerformancePanel
+                    api={api}
+                    usage={snapshot.sessionUsageBySession[selectedSessionKey]}
+                    turnCount={
+                      pins.timeline.filter(
+                        (item) => item.kind === "message" && item.role === "user",
+                      ).length
+                    }
+                    toolCount={pins.timeline.filter((item) => item.kind === "tool").length}
+                    lastTurn={[...timelineRows]
+                      .reverse()
+                      .find((item) => item.kind === "turn-marker")}
+                  />
+                }
               />
               {activeExtensionDialog ? (
                 <ExtensionDialog

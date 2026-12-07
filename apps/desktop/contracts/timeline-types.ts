@@ -114,7 +114,8 @@ export interface TimelineCompactionNotice {
 }
 
 export type DisplayTimelineItem =
-  | Exclude<TimelineTranscriptItem, SessionTranscriptModelUsage>
+  | Exclude<TimelineTranscriptItem, SessionTranscriptModelUsage | SessionTranscriptMessage>
+  | (SessionTranscriptMessage & { readonly turnUsage?: TimelineTurnMarker })
   | TimelineTurnMarker
   | TimelineTurnChanges
   | TimelineWorkingIndicator
