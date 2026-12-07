@@ -15,7 +15,7 @@ import type {
   WorkspaceRecord,
 } from "../../../contracts/desktop-state";
 import type { MentionOption } from "../conversation/hooks/use-mention-menu";
-import { ArrowUpIcon, FolderIcon, PiLogoMark, PlusIcon } from "../../ui/icons";
+import { FolderIcon, PiLogoMark, PlusIcon } from "../../ui/icons";
 import {
   MODEL_OPTIONS_EMPTY_TITLE,
   type ComposerSlashCommand,
@@ -24,6 +24,7 @@ import {
   type ComposerSlashOptionEmptyState,
 } from "../conversation/composer-commands";
 import { ComposerSurface } from "../conversation/composer-surface";
+import { ComposerDispatchButton } from "../conversation/composer-dispatch-button";
 import { ModelOnboardingNoticeBanner } from "../settings/model-onboarding-notice";
 import type {
   ModelOnboardingState,
@@ -290,81 +291,77 @@ function NewThreadComposerFooter({
   const { t } = useTranslation();
 
   return (
-    <>
-      <div className="composer__footer">
-        <div className="composer__footer-row">
-          <div className="composer__hint new-thread__hint">
-            <div className="new-thread__environment-group">
-              <button
-                className={`new-thread__environment ${environment === "local" ? "new-thread__environment--active" : ""}`}
-                type="button"
-                onClick={() => onSelectEnvironment("local")}
-              >
-                <span>{t("local.copy160")}</span>
-              </button>
-              <button
-                className={`new-thread__environment ${environment === "worktree" ? "new-thread__environment--active" : ""}`}
-                type="button"
-                onClick={() => onSelectEnvironment("worktree")}
-              >
-                <span>{t("local.copy161")}</span>
-              </button>
-            </div>
-            <span className="new-thread__hint-separator">·</span>
-            <ModelSelector
-              runtime={runtime}
-              provider={provider}
-              modelId={modelId}
-              thinkingLevel={thinkingLevel}
-              dropdownPlacement="below"
-              showEmptyModelControl
-              unselectedModelLabel={modelOnboarding.unselectedModelLabel}
-              emptyModelLabel={MODEL_OPTIONS_EMPTY_TITLE}
-              emptyModelTitle={modelOnboarding.emptyModelTitle}
-              onSetModel={onSetModel}
-              onSetThinking={onSetThinking}
-            />
-            <ExtensionFlagsSelector
-              runtime={runtime}
-              values={extensionFlags}
-              onSetFlag={onSetExtensionFlag}
-            />
-          </div>
-
-          <div className="composer__actions">
-            <input
-              ref={fileInputRef}
-              hidden
-              type="file"
-              multiple
-              onChange={(event) => {
-                const files = Array.from(event.target.files ?? []);
-                if (files.length > 0) {
-                  onAddAttachments(files);
-                }
-                event.currentTarget.value = "";
-              }}
-            />
+    <div className="composer__footer">
+      <div className="composer__footer-row">
+        <div className="composer__config">
+          <input
+            ref={fileInputRef}
+            hidden
+            type="file"
+            multiple
+            onChange={(event) => {
+              const files = Array.from(event.target.files ?? []);
+              if (files.length > 0) {
+                onAddAttachments(files);
+              }
+              event.currentTarget.value = "";
+            }}
+          />
+          <button
+            aria-label={t("local.copy024")}
+            className="icon-button composer__attach"
+            title={t("local.copy024")}
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <PlusIcon />
+          </button>
+          <div className="new-thread__environment-group">
             <button
-              aria-label={t("local.copy024")}
-              className="icon-button composer__attach"
+              className={`new-thread__environment ${environment === "local" ? "new-thread__environment--active" : ""}`}
+              aria-pressed={environment === "local"}
               type="button"
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => onSelectEnvironment("local")}
             >
-              <PlusIcon />
+              <span>{t("local.copy160")}</span>
             </button>
             <button
-              aria-label={t("local.copy162")}
-              className="button button--primary button--cta-icon"
+              className={`new-thread__environment ${environment === "worktree" ? "new-thread__environment--active" : ""}`}
+              aria-pressed={environment === "worktree"}
               type="button"
-              disabled={!hasContent || modelOnboarding.requiresModelSelection}
-              onClick={onSubmit}
+              onClick={() => onSelectEnvironment("worktree")}
             >
-              <ArrowUpIcon />
+              <span>{t("local.copy161")}</span>
             </button>
           </div>
+          <ExtensionFlagsSelector
+            runtime={runtime}
+            values={extensionFlags}
+            onSetFlag={onSetExtensionFlag}
+          />
+        </div>
+        <div className="composer__actions">
+          <ModelSelector
+            runtime={runtime}
+            provider={provider}
+            modelId={modelId}
+            thinkingLevel={thinkingLevel}
+            dropdownPlacement="below"
+            showEmptyModelControl
+            unselectedModelLabel={modelOnboarding.unselectedModelLabel}
+            emptyModelLabel={MODEL_OPTIONS_EMPTY_TITLE}
+            emptyModelTitle={modelOnboarding.emptyModelTitle}
+            onSetModel={onSetModel}
+            onSetThinking={onSetThinking}
+          />
+          <ComposerDispatchButton
+            action="send"
+            label={t("local.copy162")}
+            disabled={!hasContent || modelOnboarding.requiresModelSelection}
+            onClick={onSubmit}
+          />
         </div>
       </div>
-    </>
+    </div>
   );
 }

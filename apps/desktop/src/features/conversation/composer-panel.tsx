@@ -25,6 +25,7 @@ import type {
   ComposerSlashOptionEmptyState,
 } from "./composer-commands";
 import { ComposerSurface } from "./composer-surface";
+import { ComposerDispatchButton } from "./composer-dispatch-button";
 import { AnnotationChip } from "./annotations/annotation-chip";
 import type { TranscriptAnnotations } from "./annotations/use-transcript-annotations";
 import { ModelOnboardingNoticeBanner } from "../settings/model-onboarding-notice";
@@ -165,13 +166,6 @@ export function ComposerPanel({
     : isRunning
       ? t("composer.queueFollowUp")
       : t("local.copy240");
-  const actionLabel = t(
-    primaryActionIsStop
-      ? "composer.stopShort"
-      : isRunning
-        ? "composer.queueShort"
-        : "composer.sendShort",
-  );
 
   return (
     <footer className="composer composer--dock" aria-busy={preparingTaskDraft}>
@@ -240,6 +234,9 @@ export function ComposerPanel({
                   >
                     <PlusIcon />
                   </button>
+                  <ExtensionFlagsBadge values={extensionFlags} />
+                </div>
+                <div className="composer__actions">
                   <ModelSelector
                     runtime={runtime}
                     provider={provider}
@@ -251,14 +248,11 @@ export function ComposerPanel({
                     onSetModel={onSetModel}
                     onSetThinking={onSetThinking}
                   />
-                  <ExtensionFlagsBadge values={extensionFlags} />
-                </div>
-                <div className="composer__actions">
                   <ContextMeter usage={usage} />
                   {isRunning && hasComposerInput ? (
                     <button
                       aria-label={t("local.copy026")}
-                      className="icon-button composer__stop"
+                      className="icon-button composer__stop composer__stop-secondary"
                       type="button"
                       title={t("local.copy026")}
                       onClick={onStop}
@@ -266,21 +260,16 @@ export function ComposerPanel({
                       <StopSquareIcon />
                     </button>
                   ) : null}
-                  <button
-                    aria-label={submitLabel}
-                    className={`button button--primary composer__dispatch${primaryActionIsStop ? " composer__stop" : ""}`}
-                    data-testid="send"
-                    type="button"
-                    title={submitLabel}
+                  <ComposerDispatchButton
+                    action={primaryActionIsStop ? "stop" : isRunning ? "queue" : "send"}
+                    label={submitLabel}
+                    testId="send"
                     disabled={
                       !primaryActionIsStop &&
                       (!hasComposerInput || modelOnboarding.requiresModelSelection)
                     }
                     onClick={primaryActionIsStop ? onStop : onSubmit}
-                  >
-                    <span aria-hidden="true">{actionLabel}</span>
-                    {primaryActionIsStop ? <StopSquareIcon /> : <DispatchIcon />}
-                  </button>
+                  />
                 </div>
               </div>
             </div>
@@ -306,21 +295,5 @@ export function ComposerPanel({
         </div>
       ) : null}
     </footer>
-  );
-}
-
-function DispatchIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 20 20"
-      fill="none"
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth="1.65"
-    >
-      <path d="M4 10h11m-4-4 4 4-4 4" />
-    </svg>
   );
 }

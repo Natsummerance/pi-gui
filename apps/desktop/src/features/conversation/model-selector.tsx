@@ -44,7 +44,7 @@ export function ModelSelector({
 
   const [open, setOpen] = useState<OpenDropdown>("none");
   const [modelFilter, setModelFilter] = useState("");
-  const containerRef = useRef<HTMLDivElement | null>(null);
+  const containerRef = useRef<HTMLSpanElement | null>(null);
 
   const modelOptions = useMemo(() => buildModelOptions(runtime), [runtime]);
   const selectedModel = runtime?.models.find(
@@ -82,6 +82,7 @@ export function ModelSelector({
         : emptyModelLabel;
   const noMatchingModels =
     hasAvailableModelOptions && modelFilter.trim().length > 0 && groupedModels.length === 0;
+  const displayedModel = displayUiText(t, modelBadgeLabel);
 
   useEffect(() => {
     if (open === "none") {
@@ -118,13 +119,15 @@ export function ModelSelector({
       {shouldRenderModelControl ? (
         <span className="model-selector__anchor">
           <button
+            aria-expanded={open === "model"}
             className="model-selector__badge"
             data-local-tutorial="model"
             type="button"
             disabled={disabled}
+            title={displayedModel}
             onClick={() => setOpen(open === "model" ? "none" : "model")}
           >
-            {displayUiText(t, modelBadgeLabel)}
+            {displayedModel}
           </button>
           {open === "model" ? (
             <div
@@ -187,6 +190,7 @@ export function ModelSelector({
       {thinkingLevel ? (
         <span className="model-selector__anchor">
           <button
+            aria-expanded={open === "thinking"}
             className="model-selector__badge"
             type="button"
             disabled={disabled}

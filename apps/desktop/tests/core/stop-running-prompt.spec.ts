@@ -121,7 +121,7 @@ for (const { finish, prompt } of pendingPrompts) {
       await expect(page.getByRole("button", { name: "Stop run", exact: true })).toBeVisible();
       await expect(page.locator(".composer__hint")).toHaveCount(0);
       await pinnedSection.getByRole("button", { name: /^Unpin Pending prompt/ }).click();
-      await expect(pinnedSection).toHaveCount(0);
+      await expect(pinnedSection.locator(".session-row")).toHaveCount(0);
       const row = page.locator(`.session-row[data-session-id="${target.sessionId}"]`);
       await expect(row).toHaveAttribute("data-sidebar-indicator", "running");
       await row.hover();

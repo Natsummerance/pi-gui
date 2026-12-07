@@ -202,7 +202,7 @@ test("supports keyboard shortcuts, slash menus, and topbar controls through the 
   }
 });
 
-test("dark mode keeps the send button visible before and after typing", async () => {
+test("the floating composer stays compact and the send button stays legible in dark mode", async () => {
   test.setTimeout(60_000);
   const userDataDir = await makeUserDataDir();
   const agentDir = join(userDataDir, "agent");
@@ -232,6 +232,17 @@ test("dark mode keeps the send button visible before and after typing", async ()
     await selectSession(window, "Dark send button session");
 
     const sendButton = window.getByTestId("send");
+    const editor = window.getByTestId("composer-surface").locator(".composer__editor");
+    await expect(editor.locator(".composer__mark")).toHaveCount(0);
+    await expect(editor.locator(".composer__bar")).toHaveCSS("border-top-width", "0px");
+    await expect(editor.locator(".composer__bar")).toHaveCSS(
+      "background-color",
+      "rgba(0, 0, 0, 0)",
+    );
+    await expect(sendButton).toHaveCSS("border-top-left-radius", "50%");
+    const editorBounds = await editor.boundingBox();
+    expect(editorBounds?.height).toBeLessThan(104);
+
     await expect(sendButton).toBeDisabled();
     await expect
       .poll(async () => {

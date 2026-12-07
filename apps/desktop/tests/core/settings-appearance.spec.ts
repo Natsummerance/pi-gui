@@ -208,7 +208,8 @@ async function resolveColor(window: Page, value: string): Promise<string> {
   return window.evaluate((cssValue) => {
     const probe = document.createElement("div");
     probe.style.backgroundColor = cssValue;
-    document.body.append(probe);
+    const surface = document.querySelector(".shell") ?? document.body;
+    surface.append(probe);
     const resolved = getComputedStyle(probe).backgroundColor;
     probe.remove();
     return resolved;
@@ -237,8 +238,8 @@ async function expectSameDesign(window: Page): Promise<void> {
   const surfaces: readonly (readonly [selector: string, property: string, token: string])[] = [
     [".main", "background-color", "var(--main)"],
     [".sidebar", "background-color", "var(--sidebar)"],
-    [".topbar", "background-color", "var(--main)"],
-    [".pi-library__new", "background-color", "var(--accent-tint-bg)"],
+    [".topbar", "background-color", "var(--pi-chrome)"],
+    [".pi-library__new", "color", "var(--text)"],
     [".session-row--active", "background-color", "var(--accent-tint-bg)"],
     [".composer__editor", "background-color", "var(--surface)"],
     [".message-code", "background-color", "var(--code-block-bg)"],

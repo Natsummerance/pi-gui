@@ -1,14 +1,29 @@
 /* Pi workspaces share a quiet surface, a tinted activity dock and a separate document pane. */
 .shell {
-  --sidebar-width: 284px;
-  --activity-width: 50px;
-  --desktop-toolbar-height: 56px;
+  --sidebar-width: 310px;
+  --activity-width: 46px;
+  --desktop-toolbar-height: 44px;
+  --pi-chrome: color-mix(in srgb, var(--main) 62%, var(--sidebar));
 }
 
 .shell > .sidebar {
   grid-template-columns: var(--activity-width) minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
-  background-image: none;
+  background-color: var(--sidebar);
+  background-image: linear-gradient(
+    to bottom,
+    var(--pi-chrome) var(--desktop-toolbar-height),
+    var(--sidebar) var(--desktop-toolbar-height)
+  );
+}
+
+/* The dock and tool pane have the same continuous, draggable top band. */
+.shell > .sidebar::before {
+  content: "";
+  position: absolute;
+  inset: 0 4px auto 0;
+  height: var(--desktop-toolbar-height);
+  -webkit-app-region: drag;
 }
 
 .pi-activity {
@@ -18,10 +33,8 @@
   min-height: 0;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
-  padding: calc(var(--titlebar-inset-top) + 4px) 6px 12px;
-  background: color-mix(in srgb, var(--sidebar) 91%, var(--text-strong));
-  border-inline-end: 1px solid var(--line);
+  gap: 12px;
+  padding: calc(var(--desktop-toolbar-height) + 6px) 4px 12px;
 }
 
 .pi-activity__brand,
@@ -72,16 +85,16 @@
 
 .pi-library {
   grid-column: 2;
-  padding: var(--titlebar-inset-top) 13px 12px;
+  padding: calc(var(--desktop-toolbar-height) + 4px) 10px 10px 12px;
 }
 
 .pi-library__title {
   display: flex;
-  min-height: 37px;
+  min-height: 35px;
   gap: 8px;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 8px;
+  margin-bottom: 3px;
 }
 
 .pi-library__title strong {
@@ -95,74 +108,171 @@
   white-space: nowrap;
 }
 
-.pi-library__new,
-.pi-library__search {
+.pi-library__actions {
   display: flex;
+  flex: none;
+  gap: 2px;
   align-items: center;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+}
+
+.pi-library__search {
+  width: 29px;
+  height: 29px;
+  color: var(--muted-strong);
 }
 
 .pi-library__new {
-  flex: none;
-  width: 31px;
-  height: 31px;
-  justify-content: center;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 7px;
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 550;
+  text-align: start;
+  transition:
+    background var(--motion-fast),
+    color var(--motion-fast),
+    transform var(--motion-fast);
+}
+.pi-library__new span {
+  flex: 1;
+}
+.pi-library__new kbd {
+  color: var(--muted-strong);
+  font: 11px var(--font-ui);
+  opacity: 0;
+  transition: opacity var(--motion-fast);
+}
+.pi-library__new:hover:not(:disabled),
+.pi-library__new:focus-visible {
   background: var(--accent-tint-bg);
   color: var(--accent);
 }
-
+.pi-library__new:hover kbd,
+.pi-library__new:focus-visible kbd {
+  opacity: 1;
+}
 .pi-library__new:disabled {
   opacity: 0.45;
-}
-
-.pi-library__search {
-  width: 100%;
-  min-height: 33px;
-  gap: 7px;
-  padding: 0 8px;
-  background: var(--surface);
-  color: var(--muted-strong);
-  font-size: 12px;
-  text-align: start;
-}
-
-.pi-library__search:hover,
-.pi-library__new:hover:not(:disabled) {
-  border-color: var(--accent-tint-border);
-  background: var(--accent-tint-bg);
-}
-
-.pi-library__search span {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.pi-library__search svg {
-  flex: none;
-  width: 14px;
-}
-
-.pi-library__search kbd {
-  flex: none;
-  font-family: var(--font-ui);
-  font-size: 10px;
-  opacity: 0.8;
 }
 
 .pi-library__index {
   grid-column: 2;
   min-width: 0;
-  padding: 9px 9px 12px;
-  border-top: 1px solid var(--line);
+  padding: 0 8px 12px;
+}
+
+.pi-library-section {
+  position: relative;
+}
+.pi-library-section + .pi-library-section {
+  margin-top: 12px;
+}
+
+.pi-library-section__summary {
+  min-height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 7px;
+  border-radius: 7px;
+  list-style: none;
+  cursor: pointer;
+  color: var(--muted-strong);
+  font-size: 12px;
+  font-weight: 550;
+  transition:
+    background var(--motion-fast),
+    color var(--motion-fast);
+}
+
+.pi-library-section__summary::-webkit-details-marker {
+  display: none;
+}
+.pi-library-section__summary:hover {
+  background: var(--overlay-hover);
+  color: var(--text);
+}
+.pi-library-section__summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.pi-library-section__summary svg {
+  width: 12px;
+  height: 12px;
+  transition: transform var(--motion-slow) var(--ease-out);
+}
+.pi-library-section > details[open] > summary svg {
+  transform: rotate(90deg);
+}
+.pi-library-section__action {
+  position: absolute;
+  inset-inline-end: 3px;
+  inset-block-start: 2px;
+}
+.pi-library-section__action button {
+  width: 26px;
+  height: 26px;
+}
+
+.pi-library-section__items {
+  min-width: 0;
+  transform-origin: top;
+  animation: none;
+}
+.pi-library-section > details[open] > .pi-library-section__items {
+  animation: pi-library-open 150ms var(--ease-out);
+}
+@keyframes pi-library-open {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.pi-library-section .pinned-thread-group,
+.pi-library-section .recency-thread-group {
+  margin-top: 0;
+}
+.pi-library-section .recency-thread-group__head {
+  padding-block: 3px;
+  font-size: 10px;
+  font-weight: 500;
+  opacity: 0.85;
+}
+.pi-library__shortcuts {
+  display: grid;
+  min-width: 0;
+}
+.pi-library__shortcuts button {
+  min-height: 30px;
+  padding: 0 8px;
+  border-radius: 7px;
+  color: var(--text);
+  font-size: 12px;
+  text-align: start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pi-library__shortcuts button:hover {
+  background: var(--overlay-hover);
 }
 
 .pi-library__index .session-row {
-  min-height: 34px;
+  min-height: 31px;
   border-radius: 8px;
+  transition:
+    background var(--motion-fast) var(--ease-out),
+    color var(--motion-fast);
 }
 
 .pi-library__index .session-row--active {
@@ -182,7 +292,24 @@
 
 .topbar {
   height: var(--desktop-toolbar-height);
-  padding-inline: 18px 12px;
+  padding-inline: 14px 10px;
+  gap: 8px;
+  border-bottom-color: color-mix(in srgb, var(--line) 65%, transparent);
+  background: var(--pi-chrome);
+}
+
+/* Keep the draft and transcript on the same reading column. */
+.main {
+  --pi-reading-gutter: clamp(20px, 4.4vw, 58px);
+}
+.main--with-side-panel {
+  --pi-reading-gutter: 18px;
+}
+.main .canvas--thread {
+  --thread-gutter: var(--pi-reading-gutter);
+}
+.main > .composer {
+  padding-inline: var(--pi-reading-gutter);
 }
 
 .pi-session-heading {
@@ -194,34 +321,34 @@
 
 .pi-session-heading__symbol {
   flex: none;
-  width: 33px;
-  height: 33px;
   display: grid;
   place-items: center;
-  border-radius: 8px;
-  background: var(--accent-tint-bg);
-  color: var(--accent);
+  color: var(--muted-strong);
+}
+.pi-session-heading__symbol svg {
+  width: 15px;
+  height: 15px;
 }
 
 .pi-session-heading__labels {
-  display: grid;
+  display: flex;
   min-width: 0;
-  gap: 2px;
+  align-items: baseline;
+  gap: 8px;
 }
-
-.pi-session-heading__location {
-  font-size: 11px;
-  line-height: 1.15;
+.pi-session-heading__location,
+.pi-session-heading__state {
   color: var(--muted-strong);
-  white-space: nowrap;
+  font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
-
 .pi-session-heading__state {
-  font-size: 14px;
   color: var(--text-strong);
-  font-weight: 620;
+}
+.pi-session-heading__labels .chat-header__title {
+  font-size: 13px;
 }
 
 .pi-panel-launch {
@@ -347,7 +474,7 @@
 
 @media (max-width: 1120px) {
   .shell {
-    --sidebar-width: 254px;
+    --sidebar-width: 272px;
   }
   .pi-panel-launch span {
     display: none;
@@ -356,10 +483,14 @@
 @media (max-width: 760px) {
   .shell {
     --activity-width: 43px;
-    --desktop-toolbar-height: 48px;
+    --desktop-toolbar-height: 43px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .pi-library-section > details[open] > .pi-library-section__items {
+    animation: none;
+  }
+  .pi-library-section__summary svg,
   .pi-activity__button,
   .pi-library button {
     transition: none;
@@ -368,4 +499,8 @@
   .pi-library button:active {
     transform: none;
   }
+}
+
+.enable-transparency .shell {
+  --pi-chrome: var(--surface);
 }

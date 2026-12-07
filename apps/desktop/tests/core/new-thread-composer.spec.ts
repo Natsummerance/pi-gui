@@ -38,7 +38,10 @@ test("new thread reuses composer behaviors for slash commands, image previews, a
       "Ask pi anything, use / for commands and skills",
     );
 
-    const modelBadge = window.locator(".new-thread__hint .model-selector__badge").first();
+    const modelBadge = window
+      .getByTestId("new-thread-composer-surface")
+      .locator(".model-selector__badge")
+      .first();
     await expect(modelBadge).toBeVisible();
     await expect(window.locator('.new-thread input[type="file"]')).toBeHidden();
 
@@ -113,7 +116,10 @@ test("new thread hides the onboarding notice after picking a thread model", asyn
 
     const notice = window.getByTestId("model-onboarding-notice");
     const startButton = window.getByRole("button", { name: "Start thread" });
-    const modelBadge = window.locator(".new-thread__hint .model-selector__badge").first();
+    const modelBadge = window
+      .getByTestId("new-thread-composer-surface")
+      .locator(".model-selector__badge")
+      .first();
 
     await window.getByTestId("new-thread-composer").fill("start a thread without a default");
     await expect(notice).toContainText("No default model set");
@@ -121,7 +127,10 @@ test("new thread hides the onboarding notice after picking a thread model", asyn
     await expect(startButton).toBeDisabled();
 
     await modelBadge.click();
-    const dropdown = window.locator(".new-thread__hint .model-selector__dropdown").first();
+    const dropdown = window
+      .getByTestId("new-thread-composer-surface")
+      .locator(".model-selector__dropdown")
+      .first();
     await expect(dropdown).toContainText("GPT-5");
     await expect(dropdown).toContainText("GPT-4o");
     const modelFilter = dropdown.locator(".model-selector__filter-input");
@@ -134,7 +143,7 @@ test("new thread hides the onboarding notice after picking a thread model", asyn
     await expect(dropdown).not.toContainText("GPT-5");
     await dropdown.getByRole("button", { name: /GPT-4o/ }).click();
 
-    await expect(modelBadge).toHaveText("openai:gpt-4o");
+    await expect(modelBadge).toHaveText("GPT-4o");
     await expect(startButton).toBeEnabled();
     await expect(notice).toHaveCount(0);
 
@@ -182,14 +191,20 @@ test("new thread routes disabled-model recovery to settings models", async () =>
     );
 
     await window.getByTestId("new-thread-composer").fill("try to start with all models disabled");
-    const modelBadge = window.locator(".new-thread__hint .model-selector__badge").first();
+    const modelBadge = window
+      .getByTestId("new-thread-composer-surface")
+      .locator(".model-selector__badge")
+      .first();
     await expect(modelBadge).toBeVisible();
     await expect(modelBadge).toHaveText("No models available");
     await expect(window.getByTestId("model-onboarding-notice")).toContainText("Settings > Models");
     await expect(window.getByRole("button", { name: "Start thread" })).toBeDisabled();
 
     await modelBadge.click();
-    const dropdown = window.locator(".new-thread__hint .model-selector__dropdown").first();
+    const dropdown = window
+      .getByTestId("new-thread-composer-surface")
+      .locator(".model-selector__dropdown")
+      .first();
     await expect(dropdown).toBeVisible();
     await expect(dropdown).toContainText("No models available");
     await expect(dropdown).not.toContainText("Open Settings > Models");
@@ -228,7 +243,10 @@ test("refreshing after a provider becomes available auto-enables that provider's
 
     const composer = window.getByTestId("new-thread-composer");
     const notice = window.getByTestId("model-onboarding-notice");
-    const modelBadge = window.locator(".new-thread__hint .model-selector__badge").first();
+    const modelBadge = window
+      .getByTestId("new-thread-composer-surface")
+      .locator(".model-selector__badge")
+      .first();
     await composer.fill("connect provider");
     await expect(modelBadge).toHaveText("No models available");
     await expect(notice).toContainText("Open Settings > Providers");
@@ -256,7 +274,10 @@ test("refreshing after a provider becomes available auto-enables that provider's
     await expect(notice).toContainText("No default model set");
 
     await modelBadge.click();
-    const dropdown = window.locator(".new-thread__hint .model-selector__dropdown").first();
+    const dropdown = window
+      .getByTestId("new-thread-composer-surface")
+      .locator(".model-selector__dropdown")
+      .first();
     await expect(dropdown).toContainText("GPT-5");
     await expect(dropdown).toContainText("GPT-4o");
   } finally {

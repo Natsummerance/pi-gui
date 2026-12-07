@@ -1,4 +1,4 @@
-/* The draft, its staged material, and dispatch controls share one surface. */
+/* The editor and its tools float on one continuous surface. */
 .composer .composer-dock {
   display: grid;
   gap: var(--space-2);
@@ -11,131 +11,193 @@
 }
 
 .composer-dock .composer__editor {
-  gap: 0;
+  gap: 2px;
   min-width: 0;
+  padding: 11px 11px 7px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-3xl);
+  border-radius: 22px;
   background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  box-shadow:
+    0 5px 20px color-mix(in srgb, var(--ink) 7%, transparent),
+    var(--shadow-sm);
   transition:
-    border-color var(--motion-fast) var(--ease-out),
+    border-color var(--motion-base) var(--ease-out),
     box-shadow var(--motion-base) var(--ease-out);
 }
 
 .composer-dock .composer__editor:focus-within {
-  border-color: var(--accent-tint-border);
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--line));
   box-shadow:
     0 0 0 2px var(--accent-tint-bg),
+    0 6px 20px color-mix(in srgb, var(--ink) 8%, transparent),
     var(--shadow-sm);
 }
 
 .composer-dock .composer__writing {
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-4) var(--space-3);
-}
-
-.composer__writing .composer__mark {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 9px 9px 9px 3px;
-  background: var(--accent-tint-bg);
-  color: var(--accent);
-}
-
-.composer__mark svg {
-  width: 16px;
-  height: 16px;
+  display: flex;
+  padding: 2px 4px 1px;
 }
 
 .composer-dock .composer__writing textarea {
-  padding: 2px 0 0;
-  min-height: 52px;
-  font-size: var(--text-md);
+  padding: 0;
+  min-height: 40px;
+  font-size: var(--text-base);
   line-height: 1.55;
 }
 
 .composer-dock .composer__writing textarea.new-thread__textarea {
-  min-height: 72px;
+  min-height: 48px;
 }
 
 .composer-dock .composer__bar {
   margin: 0;
-  padding: var(--space-2) var(--space-3);
-  border-block-start: 1px solid var(--line);
-  border-radius: 0 0 calc(var(--radius-3xl) - 1px) calc(var(--radius-3xl) - 1px);
-  background: var(--surface-muted);
 }
 
 .composer-dock .composer__bar .composer__footer-row {
-  align-items: center;
-  min-height: 34px;
-  gap: var(--space-2);
+  min-height: 32px;
+  gap: var(--space-1-5);
+}
+
+.composer-dock .composer__bar .composer__config,
+.composer-dock .composer__bar .composer__actions {
+  gap: var(--space-1);
 }
 
 .composer-dock .composer__bar .composer__config {
   flex-wrap: wrap;
-  gap: var(--space-1);
 }
 
 .composer-dock .composer__bar .composer__actions {
-  gap: var(--space-1-5);
+  min-width: 0;
+  flex-shrink: 1;
+  justify-content: flex-end;
+  margin-inline-start: auto;
 }
 
-.composer-dock .composer__actions .context-meter__card {
-  left: auto;
-  right: 0;
-  width: min(300px, calc(100cqi - 136px));
-  transform: none;
-}
-
-.composer-dock .composer__config .composer__attach {
-  flex-shrink: 0;
-  margin-inline-end: var(--space-1);
-  border-color: var(--line);
-  border-radius: 9px 9px 9px 3px;
-  background: var(--surface);
-}
-
-.composer-dock .composer__config .composer__attach:hover {
-  color: var(--accent);
-  border-color: var(--accent-tint-border);
-  background: var(--accent-tint-bg);
-}
-
-.composer-dock .composer__actions .composer__dispatch {
-  min-width: 36px;
-  min-height: 34px;
-  height: 34px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.composer-dock .composer__actions .model-selector {
+  min-width: 0;
+  flex-wrap: nowrap;
   gap: var(--space-1);
-  padding: 0 var(--space-2-5);
-  border-radius: 10px 10px 10px 4px;
-  font-size: var(--text-sm);
-  font-weight: var(--font-semibold);
+}
+
+.composer-dock .composer__bar .model-selector__badge {
+  min-height: 28px;
+  padding: 3px 6px;
+  border-radius: var(--radius-sm);
+  background: transparent;
   white-space: nowrap;
 }
 
-.composer-dock .composer__actions .composer__dispatch.composer__stop {
-  width: auto;
+.composer-dock .composer__bar .model-selector__badge:hover:not(:disabled),
+.composer-dock .composer__bar .model-selector__badge:focus-visible {
+  background: var(--overlay-hover);
+  color: var(--text-strong);
 }
 
-.composer__dispatch svg {
+.composer-dock .composer__actions .model-selector__badge[data-local-tutorial="model"] {
+  display: block;
+  max-width: min(200px, 32cqi);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.composer-dock .composer__actions .model-selector__dropdown,
+.composer-dock .composer__actions .context-meter__card {
+  left: auto;
+  right: 0;
+  min-width: 0;
+  width: min(290px, calc(100cqi - 120px));
+  transform: none;
+}
+
+.composer-dock .composer__config .composer__attach,
+.composer-dock .composer__actions .composer__stop-secondary {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.composer-dock .composer__config .composer__attach:hover {
+  background: var(--overlay-hover);
+  color: var(--text-strong);
+}
+
+.composer-dock .composer__actions .context-meter {
+  flex: none;
+}
+
+.composer-dock .composer__actions .composer__dispatch {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  transition:
+    background-color var(--motion-base) var(--ease-out),
+    color var(--motion-base) var(--ease-out),
+    border-color var(--motion-base) var(--ease-out),
+    transform var(--motion-fast) var(--ease-out);
+}
+
+.composer-dock .composer__dispatch:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.composer__dispatch-icon {
+  display: grid;
+  place-items: center;
+  animation: show-dispatch-icon var(--motion-base) var(--ease-out);
+}
+
+.composer__dispatch-icon svg {
   width: 17px;
   height: 17px;
-  flex: none;
+}
+
+@keyframes show-dispatch-icon {
+  from {
+    opacity: 0.3;
+    transform: translateY(2px) scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.composer-dock .new-thread__environment-group {
+  gap: 2px;
+}
+
+.composer-dock .new-thread__environment {
+  min-height: 28px;
+  padding: 3px 7px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.composer-dock .new-thread__environment:hover {
+  background: var(--overlay-hover);
+}
+
+.composer-dock .new-thread__environment--active {
+  background: var(--accent-tint-bg);
 }
 
 .composer-dock .composer__staged:not(:empty) {
   display: grid;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-4) 0;
+  padding: 2px 4px var(--space-2);
 }
 
 .composer-dock .composer__staged :is(.composer__attachments, .composer__slash-intent) {
@@ -149,16 +211,17 @@
   background: var(--accent-tint-bg);
 }
 
-.composer-dock .composer__error {
+.composer-dock .composer__error,
+.composer-dock .queued-composer-messages {
   margin: 0;
 }
 
 .composer-dock .composer__editor > .model-onboarding-notice {
-  margin: var(--space-3) var(--space-3) 0;
-}
-
-.composer-dock .queued-composer-messages {
-  margin: 0;
+  margin: 0 4px var(--space-2);
+  padding: 5px 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
 }
 
 .composer--dock > .composer__footer-row {
@@ -177,27 +240,27 @@
   z-index: 5;
 }
 
-@container pi-draft (max-width: 440px) {
-  .composer-dock .composer__actions .composer__dispatch {
+@container pi-draft (max-width: 372px) {
+  .composer-dock .composer__bar .composer__footer-row {
+    flex-wrap: wrap;
+  }
+
+  .composer-dock .composer__editor {
     padding-inline: var(--space-2);
   }
 
-  .composer__dispatch > span {
-    display: none;
-  }
-
-  .composer-dock .composer__writing {
-    padding-inline: var(--space-3);
-    gap: var(--space-2);
-  }
-
-  .composer-dock .composer__bar {
-    padding-inline: var(--space-2);
+  .composer-dock .composer__actions .model-selector__badge[data-local-tutorial="model"] {
+    max-width: min(118px, 32cqi);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .composer-dock .composer__editor {
+  .composer-dock .composer__editor,
+  .composer-dock .composer__actions .composer__dispatch {
     transition: none;
+  }
+
+  .composer-dock .composer__dispatch-icon {
+    animation: none;
   }
 }

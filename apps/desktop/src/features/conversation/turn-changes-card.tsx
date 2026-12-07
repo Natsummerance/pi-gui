@@ -1,7 +1,7 @@
 import { useTranslation } from "../../i18n";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { TurnChangeSummary, TurnChangedFile } from "../../../contracts/review";
-import { FileDiffIcon } from "../../ui/icons";
+import { ChevronRightIcon, FileDiffIcon } from "../../ui/icons";
 
 const COLLAPSED_FILE_COUNT = 5;
 
@@ -17,10 +17,12 @@ export function TurnChangesCard({
 }) {
   const { t } = useTranslation();
 
-  const [expanded, setExpanded] = useState(false);
+  const [listOpen, setListOpen] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const listId = useId();
   const listRef = useRef<HTMLUListElement | null>(null);
   const { files } = turn;
-  const hidden = expanded ? 0 : Math.max(0, files.length - COLLAPSED_FILE_COUNT);
+  const hidden = showAll ? 0 : Math.max(0, files.length - COLLAPSED_FILE_COUNT);
   const shown = hidden ? files.slice(0, COLLAPSED_FILE_COUNT) : files;
   const totals = files.reduce(
     (sum, file) => ({
@@ -34,15 +36,24 @@ export function TurnChangesCard({
   return (
     <section className="turn-changes" aria-label={t("local.copy090")} data-testid="turn-changes">
       <header className="turn-changes__header">
-        <span className="turn-changes__glyph" aria-hidden="true">
-          <FileDiffIcon />
-        </span>
-        <div className="turn-changes__summary">
+        <button
+          type="button"
+          className="turn-changes__toggle"
+          aria-controls={listId}
+          aria-expanded={listOpen}
+          onClick={() => setListOpen(!listOpen)}
+        >
+          <span className="turn-changes__glyph" aria-hidden="true">
+            <FileDiffIcon />
+          </span>
           <span className="turn-changes__title">
-            {`Edited ${files.length} ${files.length === 1 ? "file" : "files"}`}
+            {t("reader.editedFiles", { count: files.length })}
           </span>
           <LineStats lines={totals} />
-        </div>
+          <span className="turn-changes__caret" aria-hidden="true">
+            <ChevronRightIcon />
+          </span>
+        </button>
         {firstFile && onOpen ? (
           <button
             type="button"
@@ -53,38 +64,49 @@ export function TurnChangesCard({
           </button>
         ) : null}
       </header>
-      <ul className="turn-changes__files" ref={listRef}>
-        {shown.map((file) => (
-          <li key={file.path}>
-            <button
-              type="button"
-              className="turn-changes__file"
-              data-file-path={file.path}
-              disabled={!onOpen}
-              title={file.previousPath ? `${file.previousPath} → ${file.path}` : file.path}
-              onClick={() => onOpen?.(turn, file.path)}
-            >
-              <FilePath path={file.path} />
-              <FileStats file={file} />
-            </button>
-          </li>
-        ))}
-        {hidden ? (
+      <ul className="turn-changes__files" id={listId} ref={listRef} hidden={!listOpen}>
+        {listOpen
+          ? shown.map((file) => (
+              <li key={file.path}>
+                <button
+                  type="button"
+                  className="turn-changes__file"
+                  data-file-path={file.path}
+                  disabled={!onOpen}
+                  title={file.previousPath ? `${file.previousPath} → ${file.path}` : file.path}
+                  onClick={() => onOpen?.(turn, file.path)}
+                >
+                  <FilePath path={file.path} />
+                  <FileStats file={file} />
+                </button>
+              </li>
+            ))
+          : null}
+        {listOpen && hidden ? (
           <li>
             <button
               type="button"
               className="turn-changes__file turn-changes__more"
               onClick={() => {
-                setExpanded(true);
+                setShowAll(true);
                 // The button unmounts; keep keyboard focus on the first newly shown file.
-                requestAnimationFrame(() =>
-                  listRef.current
-                    ?.querySelectorAll<HTMLButtonElement>(".turn-changes__file")
-                    [COLLAPSED_FILE_COUNT]?.focus(),
-                );
+                requestAnimationFrame(() => {
+                  const firstNew =
+                    listRef.current?.querySelectorAll<HTMLButtonElement>(".turn-changes__file")[
+                      COLLAPSED_FILE_COUNT
+                    ];
+                  if (!firstNew) return;
+                  firstNew.focus({ preventScroll: true });
+                  firstNew.scrollIntoView({
+                    block: "nearest",
+                    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                      ? "auto"
+                      : "smooth",
+                  });
+                });
               }}
             >
-              {`Show ${hidden} more`}
+              {t("reader.moreEditedFiles", { count: hidden })}
             </button>
           </li>
         ) : null}

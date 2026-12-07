@@ -137,6 +137,29 @@ test("assistant markdown links file lines and leaves fences and web links alone"
   );
 });
 
+test("local file links accept escaped filenames and require the active workspace", () => {
+  const processor = unified().use(remarkParse).use(remarkWorkspaceFileLines("C:\\Work\\Repo"));
+  const tree = processor.runSync(
+    processor.parse(
+      [
+        "[Local PDF](file:///c:/work/repo/delivered%20report.pdf)",
+        "[Drive path](C:/Work/Repo/screens/clip.mov)",
+        "[Wrong drive](file:///d:/work/repo/private.pdf)",
+        "[Neighbor](file:///c:/work/repository/private.pdf)",
+        "[Remote](file://remote/c:/work/repo/private.pdf)",
+        "[Encoded separator](graphics%2fclip.mp4)",
+        "[Encoded traversal](file:///c:/work/repo/%2e%2e/private.pdf)",
+      ].join("\n"),
+    ),
+  );
+  const files: ReturnType<typeof decodeWorkspaceFileLine>[] = [];
+  walkMarkdown(tree, (node) => {
+    const encoded = node.data?.hProperties?.dataWorkspaceFileLine;
+    if (encoded) files.push(decodeWorkspaceFileLine(encoded));
+  });
+  expect(files).toEqual([{ path: "delivered report.pdf" }, { path: "screens/clip.mov" }]);
+});
+
 interface MarkdownWalkNode {
   readonly type: string;
   readonly value?: string;

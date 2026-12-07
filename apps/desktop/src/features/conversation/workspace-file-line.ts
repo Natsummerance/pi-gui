@@ -1,10 +1,9 @@
-// Turns assistant text into a workspace file plus a line span. This module does
-// not read the disk; a click later asks readWorkspaceFile whether the file exists.
+// Resolves transcript references before the host checks whether a file exists.
 
 export interface WorkspaceFileLine {
   readonly path: string;
-  readonly line: number;
-  readonly endLine: number;
+  readonly line?: number;
+  readonly endLine?: number;
 }
 
 const FILE_LINE_PATTERN = /^(.*?)(?::(\d+)(?:-(\d+)|:(\d+))?|#L(\d+))$/;
@@ -60,7 +59,9 @@ export function parseWorkspaceFileLine(
 }
 
 export function encodeWorkspaceFileLine(file: WorkspaceFileLine): string {
-  return `${file.line}:${file.endLine}:${encodeURIComponent(file.path)}`;
+  return file.line === undefined
+    ? `path:${encodeURIComponent(file.path)}`
+    : `${file.line}:${file.endLine ?? file.line}:${encodeURIComponent(file.path)}`;
 }
 
 export function workspaceFileLineFromAnchorProps(props: object): WorkspaceFileLine | null {
@@ -73,6 +74,10 @@ export function decodeWorkspaceFileLine(value: string | undefined): WorkspaceFil
   if (!value) {
     return null;
   }
+  if (value.startsWith("path:")) {
+    const path = decodeRelativePath(value.slice(5));
+    return path ? { path } : null;
+  }
   const match = /^(\d+):(\d+):(.*)$/.exec(value);
   if (!match) {
     return null;
@@ -82,16 +87,17 @@ export function decodeWorkspaceFileLine(value: string | undefined): WorkspaceFil
   if (line === null || endLine === null || endLine < line) {
     return null;
   }
-  let path: string;
+  const path = decodeRelativePath(match[3] ?? "");
+  return path ? { path, line, endLine } : null;
+}
+
+function decodeRelativePath(value: string): string | null {
   try {
-    path = decodeURIComponent(match[3] ?? "");
+    const path = decodeURIComponent(value);
+    return isSafeRelativePath(path) ? path : null;
   } catch {
     return null;
   }
-  if (!isSafeRelativePath(path)) {
-    return null;
-  }
-  return { path, line, endLine };
 }
 
 export function remarkWorkspaceFileLines(workspacePath: string | null) {
@@ -117,7 +123,7 @@ function annotateFileLines(node: MarkdownNode, workspacePath: string | null): vo
       continue;
     }
     if (child.type === "link" && typeof child.url === "string") {
-      const file = parseWorkspaceFileLine(decodeLinkDestination(child.url), workspacePath);
+      const file = parseWorkspaceFileLink(child.url, workspacePath);
       if (file) {
         child.url = "";
         child.data = {
@@ -184,25 +190,50 @@ function fileLineNode(file: WorkspaceFileLine, label: string): MarkdownNode {
   };
 }
 
-function decodeLinkDestination(url: string): string {
-  const trimmed = url.trim();
+function parseWorkspaceFileLink(
+  url: string,
+  workspacePath: string | null,
+): WorkspaceFileLine | null {
+  const destination = url.trim();
+  if (!workspacePath || !destination || /%2f|%5c/i.test(destination)) return null;
+  const fileScheme = /^file:(?:\/\/(?:localhost)?(?=\/))?(?=\/[^/])/i;
+  let rawPath = destination.replace(fileScheme, "");
+  const windowsRoot = /^[a-z]:[/\\]/i.test(workspacePath);
+  const windowsAbsolute = windowsRoot && /^\/?[a-z]:[/\\]/i.test(rawPath);
+  if (windowsAbsolute) rawPath = rawPath.replace(/^\//, "").replaceAll("\\", "/");
+  if (!windowsAbsolute && /^(?:[a-z][a-z0-9+.-]*:(?!\d+\b)|\/\/)/i.test(rawPath)) return null;
+
+  let decoded: string;
   try {
-    return decodeURI(trimmed);
+    decoded = decodeURI(rawPath);
   } catch {
-    return trimmed;
+    return null;
   }
+  const positioned = parseWorkspaceFileLine(decoded, workspacePath);
+  if (positioned) return positioned;
+
+  // Only explicit Markdown links can reference a file without a line number.
+  // Decode spaces and reserved filename characters without interpreting a raw URL query.
+  if (/[?#]/.test(rawPath)) return null;
+  const relative = toWorkspaceRelative(decodeURIComponent(rawPath), workspacePath);
+  return relative && isSafeRelativePath(relative) ? { path: relative } : null;
 }
 
 function toWorkspaceRelative(rawPath: string, workspacePath: string | null): string | null {
   let path = rawPath.startsWith("./") ? rawPath.slice(2) : rawPath;
-  if (!path.startsWith("/")) {
+  const windowsAbsolute = /^[a-z]:\//i.test(path);
+  if (!path.startsWith("/") && !windowsAbsolute) {
     return path;
   }
   if (!workspacePath) {
     return null;
   }
-  const root = workspacePath.replace(/\/+$/, "");
-  if (!root.startsWith("/") || path === root || !path.startsWith(`${root}/`)) {
+  const root = workspacePath.replaceAll("\\", "/").replace(/\/+$/, "");
+  // The host still canonicalizes the path, so matching case is only a UI hint on Windows.
+  const inside = windowsAbsolute
+    ? path.toLowerCase().startsWith(`${root.toLowerCase()}/`)
+    : path.startsWith(`${root}/`);
+  if (!inside) {
     return null;
   }
   path = path.slice(root.length + 1);
@@ -210,7 +241,12 @@ function toWorkspaceRelative(rawPath: string, workspacePath: string | null): str
 }
 
 function isSafeRelativePath(relative: string): boolean {
-  if (!relative || relative.startsWith("/") || relative.includes("//") || relative.includes("\\")) {
+  if (
+    !relative ||
+    relative.startsWith("/") ||
+    relative.includes("//") ||
+    /[:\\\u0000-\u001f\u007f]/.test(relative)
+  ) {
     return false;
   }
   const segments = relative.split("/");

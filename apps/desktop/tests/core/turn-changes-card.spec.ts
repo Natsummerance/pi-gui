@@ -111,10 +111,16 @@ test("a turn that edits files gets a changes card whose rows open that file's di
     // a.txt replaces one line; six new files add two lines each.
     await expect(card.locator(".turn-changes__header .turn-changes__stats")).toHaveText("+13-1");
     const rows = card.locator(".turn-changes__file[data-file-path]");
+    const disclosure = card.getByRole("button", { name: /Edited 7 files/ });
+    await expect(disclosure).toHaveAttribute("aria-expanded", "false");
+    await expect(rows).toHaveCount(0);
+    await disclosure.press("Enter");
+    await expect(disclosure).toHaveAttribute("aria-expanded", "true");
     await expect(rows).toHaveCount(5);
     await expect(card.locator('[data-file-path="a.txt"] .turn-changes__stats')).toHaveText("+1-1");
     await card.getByRole("button", { name: "Show 2 more", exact: true }).click();
     await expect(rows).toHaveCount(7);
+    await expect(card.locator('[data-file-path="src/nested/f.txt"]')).toBeFocused();
     await expect(card.locator('[data-file-path="src/nested/g.txt"] .turn-changes__dir')).toHaveText(
       "src/nested/",
     );
@@ -142,6 +148,9 @@ test("a turn that edits files gets a changes card whose rows open that file's di
       "line two",
     );
 
+    await disclosure.click();
+    await expect(disclosure).toHaveAttribute("aria-expanded", "false");
+    await expect(rows).toHaveCount(0);
     await card.getByRole("button", { name: "Review", exact: true }).click();
     await expect(
       panel.locator('.diff-panel__file--selected[data-file-path="a.txt"]'),

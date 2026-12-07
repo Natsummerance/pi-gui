@@ -27,11 +27,18 @@ test("models enabled by an enabledModels glob show in the picker and stay locked
   try {
     const window = await harness.firstWindow();
     await openNewThread(window);
-    await window.locator(".new-thread__hint .model-selector__badge").first().click();
-    const dropdown = window.locator(".new-thread__hint .model-selector__dropdown").first();
+    await window
+      .getByTestId("new-thread-composer-surface")
+      .locator(".model-selector__badge")
+      .first()
+      .click();
+    const dropdown = window
+      .getByTestId("new-thread-composer-surface")
+      .locator(".model-selector__dropdown")
+      .first();
     await expect(dropdown).toContainText("GPT-4o mini");
     await expect(dropdown).toContainText("GPT-5");
-    await expect(dropdown).not.toContainText("GPT-4 Turbo");
+    await expect(dropdown).not.toContainText("GPT-6 Sol");
     await window.keyboard.press("Escape");
 
     await window.keyboard.press(desktopShortcut(","));
@@ -47,7 +54,7 @@ test("models enabled by an enabledModels glob show in the picker and stay locked
     await expect(modelSwitch("openai/gpt-4o-mini")).toBeDisabled();
     await expect(modelSwitch("openai/gpt-5")).toBeChecked();
     await expect(modelSwitch("openai/gpt-5")).toBeEnabled();
-    await expect(modelSwitch("openai/gpt-4-turbo")).not.toBeChecked();
+    await expect(modelSwitch("openai/gpt-6-sol")).not.toBeChecked();
 
     // Turning off a listed model keeps the user's glob in settings.json.
     await modelSwitch("openai/gpt-5").click();
@@ -72,7 +79,7 @@ test("app-global model settings resolve globs against the global patterns, not a
   await mkdir(join(workspacePath, ".pi"), { recursive: true });
   await writeFile(
     join(workspacePath, ".pi", "settings.json"),
-    `${JSON.stringify({ enabledModels: ["openai/gpt-4-turbo"] })}\n`,
+    `${JSON.stringify({ enabledModels: ["openai/gpt-6-sol"] })}\n`,
   );
 
   const harness = await launchDesktop(userDataDir, {
@@ -85,11 +92,18 @@ test("app-global model settings resolve globs against the global patterns, not a
   try {
     const window = await harness.firstWindow();
     await openNewThread(window);
-    await window.locator(".new-thread__hint .model-selector__badge").first().click();
-    const dropdown = window.locator(".new-thread__hint .model-selector__dropdown").first();
+    await window
+      .getByTestId("new-thread-composer-surface")
+      .locator(".model-selector__badge")
+      .first()
+      .click();
+    const dropdown = window
+      .getByTestId("new-thread-composer-surface")
+      .locator(".model-selector__dropdown")
+      .first();
     await expect(dropdown).toContainText("GPT-4o mini");
     await expect(dropdown).toContainText("GPT-5");
-    await expect(dropdown).not.toContainText("GPT-4 Turbo");
+    await expect(dropdown).not.toContainText("GPT-6 Sol");
   } finally {
     await harness.close();
   }

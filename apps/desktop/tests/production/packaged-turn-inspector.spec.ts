@@ -1,5 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { LOCALE_STORAGE_KEY } from "../../src/i18n/preference";
 import { expect, test } from "@playwright/test";
 import {
   createNamedThread,
@@ -8,7 +9,6 @@ import {
   makeWorkspace,
   seedAgentDir,
   selectSession,
-  selectSidePanel,
   waitForWorkspaceByPath,
   writeProjectExtension,
 } from "../helpers/electron-app";
@@ -27,7 +27,7 @@ export default function fixture(pi) {
     models: [{ id: "${model}", name: "Pi Preview", reasoning: false, input: ["text"], cost: {input: 0, output: 0, cacheRead: 0, cacheWrite: 0}, contextWindow: 128000, maxTokens: 4096 }],
     streamSimple(model) {
       const stream = createAssistantMessageEventStream();
-      const text = "## 发布工作台\\n\\n界面和会话已准备就绪。\\n\\n| 检查 | 结果 |\\n| --- | --- |\\n| 会话切换 | 通过 |\\n| Markdown | 通过 |";
+      const text = "## 发布工作台\\n\\n界面和会话已准备就绪。\\n\\n[打开交付说明](workspace-notes.md)\\n\\n| 检查 | 结果 |\\n| --- | --- |\\n| 会话切换 | 通过 |\\n| Markdown | 通过 |";
       const message = {
         role: "assistant", content: [{type: "text", text}], api: model.api,
         provider: model.provider, model: model.id,
@@ -77,9 +77,20 @@ test("packaged desktop shows measured turn usage and restored conversation", asy
   try {
     const page = await first.firstWindow();
     await first.electronApp.evaluate(({ BrowserWindow }) => {
-      BrowserWindow.getAllWindows()[0]?.setSize(1380, 870);
+      BrowserWindow.getAllWindows()[0]?.setSize(1192, 816);
     });
     await waitForWorkspaceByPath(page, workspace);
+    await createNamedThread(page, "工作区交付清单");
+    await page.evaluate(async () => {
+      const snapshot = await window.piApp.getState();
+      if (!snapshot.selectedWorkspaceId || !snapshot.selectedSessionId)
+        throw new Error("Fixture thread missing");
+      await window.piApp.setSessionPinned(
+        { workspaceId: snapshot.selectedWorkspaceId, sessionId: snapshot.selectedSessionId },
+        true,
+      );
+    });
+    await createNamedThread(page, "文件面板交互检查");
     await createNamedThread(page, title);
     const composer = page.getByTestId("composer");
     await composer.fill("检查发布工作台，并列出验证结果。");
@@ -96,6 +107,18 @@ test("packaged desktop shows measured turn usage and restored conversation", asy
     await expect(page.getByTestId("command-palette-input")).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("command-palette")).toHaveCount(0);
+    const librarySections = page.locator("[data-library-section]");
+    await expect(librarySections.locator("summary")).toHaveText(["Pinned", "Projects", "Recent"]);
+    await expect(librarySections.first()).toContainText("工作区交付清单");
+    await expect(librarySections.last()).toContainText("文件面板交互检查");
+    await page.evaluate((key) => {
+      localStorage.setItem(key, "zh-CN");
+      window.dispatchEvent(new StorageEvent("storage", { key, newValue: "zh-CN" }));
+    }, LOCALE_STORAGE_KEY);
+    await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+    await page.evaluate(() => window.piApp.setThemeMode("light"));
+    await expect(page.locator("html")).not.toHaveClass(/dark/);
+    await page.screenshot({ path: testInfo.outputPath("desktop-chat.png") });
     await page.getByTestId("toggle-side-panel").click();
     const launcher = page.getByTestId("workbench-chooser");
     if (!(await launcher.isVisible())) await page.getByTestId("workbench-add-tab").click();
@@ -106,7 +129,10 @@ test("packaged desktop shows measured turn usage and restored conversation", asy
     await page.evaluate(() => window.piApp.setThemeMode("dark"));
     await expect(page.locator("html")).toHaveClass(/dark/);
     await page.screenshot({ path: testInfo.outputPath("desktop-dark.png") });
-    await selectSidePanel(page, "Files");
+    await page.getByTestId("toggle-side-panel").click();
+    await page.getByRole("button", { name: "打开交付说明" }).click();
+    await expect(page.getByTestId("file-workbench-tab")).toContainText("workspace-notes.md");
+    await expect(page.getByTestId("file-workbench-preview")).toContainText("可从文件工作台打开");
     await expect(page.getByRole("tab", { name: "Files", exact: true })).toHaveAttribute(
       "aria-selected",
       "true",

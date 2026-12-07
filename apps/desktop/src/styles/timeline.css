@@ -871,6 +871,29 @@
   text-decoration: underline;
 }
 
+.message__content .message__file-link--document {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  vertical-align: baseline;
+  overflow-wrap: anywhere;
+  padding: 1px 7px 1px 5px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.message__file-link--document span[aria-hidden] {
+  display: inline-flex;
+  flex: none;
+}
+
+.message__file-link--document svg {
+  width: 14px;
+  height: 14px;
+}
+
 .message__table-scroll {
   width: max-content;
   max-width: 100%;
@@ -1028,9 +1051,10 @@
 }
 
 .pi-reader__worklog-copy {
-  display: grid;
-  gap: 3px;
-  padding-block: 3px;
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 10px;
 }
 
 .pi-reader__worklog-copy strong { color: var(--text-strong); }
@@ -1053,41 +1077,60 @@
 .turn-changes {
   max-width: 100%;
   min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-3xl);
-  background: var(--surface);
-  overflow: hidden;
+  border-block: 1px solid var(--line);
 }
 
 .turn-changes__header {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--line);
+  gap: 6px;
+  padding: 3px 0;
+}
+
+.turn-changes__toggle {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 8px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
 }
 
 .turn-changes__glyph {
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-lg);
-  background: var(--surface-muted);
+  width: 19px;
+  height: 19px;
   color: var(--muted-strong);
 }
 
 .turn-changes__glyph svg {
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
 }
 
-.turn-changes__summary {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-  flex: 1;
+.turn-changes__caret {
+  display: inline-flex;
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--muted-strong);
+  transition: transform var(--motion-base) var(--ease-out);
+}
+
+.turn-changes__caret svg {
+  width: 14px;
+  height: 14px;
+}
+
+.turn-changes__toggle[aria-expanded="true"] .turn-changes__caret {
+  transform: rotate(90deg);
 }
 
 .turn-changes__title {
@@ -1098,7 +1141,7 @@
 
 .turn-changes__review {
   flex-shrink: 0;
-  height: 30px;
+  min-height: 34px;
   padding: 0 12px;
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
@@ -1108,14 +1151,23 @@
   cursor: pointer;
 }
 
-.turn-changes__review:hover {
+.turn-changes__review:hover,
+.turn-changes__toggle:hover {
   background: var(--surface-muted);
 }
 
 .turn-changes__files {
   margin: 0;
-  padding: 4px 0;
+  padding: 4px 0 6px 19px;
   list-style: none;
+}
+
+.turn-changes__files:not([hidden]) {
+  animation: turn-changes-open var(--motion-base) var(--ease-out);
+}
+
+@keyframes turn-changes-open {
+  from { transform: translateY(-4px); opacity: 0; }
 }
 
 .turn-changes__file {
@@ -1138,7 +1190,8 @@
 }
 
 .turn-changes__file:focus-visible,
-.turn-changes__review:focus-visible {
+.turn-changes__review:focus-visible,
+.turn-changes__toggle:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
@@ -1254,10 +1307,10 @@
   gap: 8px;
   max-width: 100%;
   min-height: 36px;
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: var(--radius-md);
   padding: 4px 10px;
-  background: var(--surface-muted);
+  background: transparent;
   color: var(--muted-strong);
   font: inherit;
   font-size: 12px;
@@ -1273,8 +1326,7 @@
 
 .timeline-tool-group:not(:disabled):hover,
 .timeline-tool-group[aria-expanded="true"] {
-  background: var(--accent-tint-bg);
-  border-color: var(--accent-tint-border);
+  background: var(--surface-muted);
 }
 
 .timeline-tool-group:focus-visible,
@@ -1314,7 +1366,6 @@
 
 .timeline-compaction--running {
   background: var(--accent-tint-bg);
-  border-color: var(--accent-tint-border);
 }
 
 .timeline-compaction--running .timeline-compaction__glyph {
@@ -1359,6 +1410,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .timeline-tool-group,
-  .timeline-tool-group__chevron { transition: none; }
+  .timeline-tool-group__chevron,
+  .turn-changes__caret { transition: none; }
+  .turn-changes__files:not([hidden]) { animation: none; }
   .timeline-compaction--running .timeline-compaction__glyph { animation: none; }
 }

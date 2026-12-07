@@ -9,6 +9,7 @@ import {
   useState,
   type CSSProperties,
   type MutableRefObject,
+  type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -77,7 +78,6 @@ import {
   type RecencyThreadSection,
   type ThreadSidebarModel,
   type ThreadListEntry,
-  type WorkspaceThreadGroup,
 } from "./thread-groups";
 import { useThreadShortcutHintsVisible } from "./thread-shortcut-hints";
 import type { Dispatch, SetStateAction } from "react";
@@ -115,6 +115,41 @@ interface SidebarProps {
   ) => void;
   readonly onUnarchiveSession: (target: { workspaceId: string; sessionId: string }) => void;
   readonly threadShortcutOrderRef: MutableRefObject<readonly ThreadListEntry[] | null>;
+}
+
+type LibrarySectionId = "pinned" | "projects" | "recent";
+
+function LibrarySection({
+  id,
+  label,
+  open,
+  onToggle,
+  action,
+  children,
+}: {
+  readonly id: LibrarySectionId;
+  readonly label: string;
+  readonly open: boolean;
+  readonly onToggle: (id: LibrarySectionId, open: boolean) => void;
+  readonly action?: ReactNode;
+  readonly children: ReactNode;
+}) {
+  return (
+    <div className="pi-library-section">
+      <details
+        open={open}
+        data-library-section={id}
+        onToggle={(event) => onToggle(id, event.currentTarget.open)}
+      >
+        <summary className="pi-library-section__summary">
+          <ChevronRightIcon />
+          <span>{label}</span>
+        </summary>
+        <div className="pi-library-section__items">{children}</div>
+      </details>
+      {action ? <div className="pi-library-section__action">{action}</div> : null}
+    </div>
+  );
 }
 
 function ActivityButton({
@@ -208,6 +243,18 @@ export function Sidebar(props: SidebarProps) {
     sidebarWidth === undefined ? undefined : { "--sidebar-width": `${sidebarWidth}px` };
   const [activeId, setActiveId] = useState<string | null>(null);
   const [archivedOpen, setArchivedOpen] = useState(false);
+  const [closedSections, setClosedSections] = useState<ReadonlySet<LibrarySectionId>>(
+    () => new Set(),
+  );
+  const setSectionOpen = (id: LibrarySectionId, open: boolean) => {
+    setClosedSections((current) => {
+      if (current.has(id) === !open) return current;
+      const next = new Set(current);
+      if (open) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
   const [expandedHistory, setExpandedHistory] = useState<ReadonlySet<string>>(() => new Set());
   const [collapsedThreads, setCollapsedThreads] = useState<ReadonlySet<string>>(() => new Set());
   const toggleThread = (key: string) =>
@@ -227,7 +274,12 @@ export function Sidebar(props: SidebarProps) {
   };
   const shortcutOrder = visibleThreadShortcutOrder({
     grouping: threadGrouping,
-    model: threadSidebarModel,
+    model: {
+      ...threadSidebarModel,
+      pinnedThreads: closedSections.has("pinned") ? [] : threadSidebarModel.pinnedThreads,
+      workspaceGroups: closedSections.has("projects") ? [] : threadSidebarModel.workspaceGroups,
+      recencySections: closedSections.has("recent") ? [] : threadSidebarModel.recencySections,
+    },
     expandedHistory,
     archivedOpen,
     collapsedWorkspaceIds,
@@ -263,6 +315,8 @@ export function Sidebar(props: SidebarProps) {
       setArchivedOpen(true);
       return;
     }
+    if (holds(threadSidebarModel.pinnedThreads)) setSectionOpen("pinned", true);
+    else setSectionOpen(threadGrouping === "workspace" ? "projects" : "recent", true);
     const keys = [
       ...threadSidebarModel.recencySections
         .filter((section) => holds(section.threads))
@@ -388,17 +442,11 @@ export function Sidebar(props: SidebarProps) {
       : [];
   };
 
-  // recencyOrder holds every unarchived thread, including children nested under another folder's parent.
-  const folderHasThreads = (folderId: string) =>
-    threadSidebarModel.recencyOrder.some((thread) => thread.folderId === folderId) ||
-    threadSidebarModel.archivedThreads.some((thread) => thread.folderId === folderId);
-  const showFolderRow = (group: WorkspaceThreadGroup) =>
-    threadGrouping === "workspace" || !folderHasThreads(group.workspace.id);
   const rootGroups = threadSidebarModel.workspaceGroups.filter(
-    (group) => group.workspace.kind === "primary" && showFolderRow(group),
+    (group) => group.workspace.kind === "primary",
   );
   const orphanGroups = threadSidebarModel.workspaceGroups.filter(
-    (group) => group.workspace.kind !== "primary" && showFolderRow(group),
+    (group) => group.workspace.kind !== "primary",
   );
   const pinnedThreads = threadSidebarModel.pinnedThreads;
   const pinnedSortableIds = pinnedThreads.map(pinnedSortableId);
@@ -532,56 +580,42 @@ export function Sidebar(props: SidebarProps) {
       <header className="pi-library">
         <div className="pi-library__title">
           <strong>Pi Workspace</strong>
-          <button
-            className="pi-library__new"
-            type="button"
-            disabled={!selectedWorkspace}
-            aria-label={t("local.copy009")}
-            title={t("local.copy009")}
-            aria-keyshortcuts={api.platform === "darwin" ? "Meta+N" : "Control+N"}
-            onClick={() => onNewThread()}
-          >
-            <PlusIcon />
-          </button>
-        </div>
-        <button className="pi-library__search" type="button" onClick={props.onSearchThreads}>
-          <SearchIcon />
-          <span>{t("workspace.searchThreads")}</span>
-          <kbd>{getDesktopShortcutLabel(api.platform, "k")}</kbd>
-        </button>
-      </header>
-
-      <section className="sidebar__section pi-library__index" aria-label={t("local.copy168")}>
-        <div className="section__head">
-          <span>{t("local.copy168")}</span>
-          <div className="section__tools">
+          <div className="pi-library__actions">
             <ThreadGroupingControl
               grouping={threadGrouping}
               onChange={(grouping) => {
                 void updateSnapshot(setSnapshot, () => api.setThreadGrouping(grouping)).catch(
-                  (error: unknown) => {
-                    console.error("[renderer] setThreadGrouping failed", error);
-                  },
+                  (error: unknown) => console.error("[renderer] setThreadGrouping failed", error),
                 );
               }}
             />
             <button
-              aria-label={t("local.copy108")}
-              className="icon-button"
+              className="icon-button pi-library__search"
               type="button"
-              onClick={() => {
-                void updateSnapshot(setSnapshot, () => api.pickWorkspace()).catch(
-                  (error: unknown) => {
-                    console.error("[renderer] pickWorkspace failed", error);
-                  },
-                );
-              }}
+              aria-label={t("workspace.searchThreads")}
+              title={t("workspace.searchThreads")}
+              onClick={props.onSearchThreads}
             >
-              <FolderIcon />
+              <SearchIcon />
             </button>
           </div>
         </div>
+        <button
+          className="pi-library__new"
+          type="button"
+          disabled={!selectedWorkspace}
+          aria-label={t("local.copy009")}
+          title={t("local.copy009")}
+          aria-keyshortcuts={api.platform === "darwin" ? "Meta+N" : "Control+N"}
+          onClick={() => onNewThread()}
+        >
+          <PlusIcon />
+          <span>{t("local.copy009")}</span>
+          <kbd>{getDesktopShortcutLabel(api.platform, "n")}</kbd>
+        </button>
+      </header>
 
+      <section className="sidebar__section pi-library__index" aria-label={t("local.copy168")}>
         {visibleWorkspaces.length === 0 ? (
           <div className="empty-state" data-testid="empty-state">
             <h2>{t("local.copy171")}</h2>
@@ -616,76 +650,12 @@ export function Sidebar(props: SidebarProps) {
               }}
             >
               <div className="workspace-list" data-testid="workspace-list">
-                <SortableContext items={rootGroupIds} strategy={verticalListSortingStrategy}>
-                  {rootGroups.map((group) => (
-                    <SortableWorkspaceFolder
-                      key={group.workspace.id}
-                      workspace={group.workspace}
-                      threads={threadGrouping === "workspace" ? group.threads : undefined}
-                      historyExpanded={expandedHistory.has(
-                        workspaceHistoryExpansionKey(group.workspace.id),
-                      )}
-                      onToggleHistory={() =>
-                        toggleHistoryExpanded(workspaceHistoryExpansionKey(group.workspace.id))
-                      }
-                      collapsed={collapsedFolderIds.has(group.workspace.id)}
-                      onToggleCollapsed={() =>
-                        setFolderCollapsed(
-                          group.workspace.id,
-                          !collapsedFolderIds.has(group.workspace.id),
-                        )
-                      }
-                      canDrag={canDrag}
-                      selectedWorkspace={selectedWorkspace}
-                      selectedSession={selectedSession}
-                      linkedWorktreeByWorkspaceId={linkedWorktreeByWorkspaceId}
-                      wsMenu={wsMenu}
-                      api={api}
-                      threadMenu={threadMenu}
-                      onNewThread={onNewThread}
-                      onArchiveSession={onArchiveSession}
-                      onSelectSession={onSelectSession}
-                      onSetSessionPinned={onSetSessionPinned}
-                    />
-                  ))}
-                </SortableContext>
-                {orphanGroups.map((group) => (
-                  <section
-                    key={group.workspace.id}
-                    className="workspace-group"
-                    data-workspace-id={group.workspace.id}
-                  >
-                    <WorkspaceFolderContent
-                      workspace={group.workspace}
-                      threads={threadGrouping === "workspace" ? group.threads : undefined}
-                      historyExpanded={expandedHistory.has(
-                        workspaceHistoryExpansionKey(group.workspace.id),
-                      )}
-                      onToggleHistory={() =>
-                        toggleHistoryExpanded(workspaceHistoryExpansionKey(group.workspace.id))
-                      }
-                      collapsed={collapsedFolderIds.has(group.workspace.id)}
-                      onToggleCollapsed={() =>
-                        setFolderCollapsed(
-                          group.workspace.id,
-                          !collapsedFolderIds.has(group.workspace.id),
-                        )
-                      }
-                      canDrag={false}
-                      selectedWorkspace={selectedWorkspace}
-                      selectedSession={selectedSession}
-                      linkedWorktreeByWorkspaceId={linkedWorktreeByWorkspaceId}
-                      wsMenu={wsMenu}
-                      api={api}
-                      threadMenu={threadMenu}
-                      onNewThread={onNewThread}
-                      onArchiveSession={onArchiveSession}
-                      onSelectSession={onSelectSession}
-                      onSetSessionPinned={onSetSessionPinned}
-                    />
-                  </section>
-                ))}
-                {pinnedThreads.length > 0 ? (
+                <LibrarySection
+                  id="pinned"
+                  label={t("local.copy183")}
+                  open={!closedSections.has("pinned")}
+                  onToggle={setSectionOpen}
+                >
                   <PinnedThreadsSection
                     pinnedThreads={pinnedThreads}
                     sortableIds={pinnedSortableIds}
@@ -697,9 +667,107 @@ export function Sidebar(props: SidebarProps) {
                     onSelectSession={onSelectSession}
                     onSetSessionPinned={onSetSessionPinned}
                   />
-                ) : null}
-                {threadGrouping === "time"
-                  ? threadSidebarModel.recencySections.map((section) => (
+                </LibrarySection>
+                <LibrarySection
+                  id="projects"
+                  label={t("workspace.projects")}
+                  open={!closedSections.has("projects")}
+                  onToggle={setSectionOpen}
+                  action={
+                    <button
+                      className="icon-button"
+                      type="button"
+                      aria-label={t("local.copy108")}
+                      title={t("local.copy108")}
+                      onClick={() => {
+                        void updateSnapshot(setSnapshot, () => api.pickWorkspace()).catch(
+                          (error: unknown) =>
+                            console.error("[renderer] pickWorkspace failed", error),
+                        );
+                      }}
+                    >
+                      <PlusIcon />
+                    </button>
+                  }
+                >
+                  <SortableContext items={rootGroupIds} strategy={verticalListSortingStrategy}>
+                    {rootGroups.map((group) => (
+                      <SortableWorkspaceFolder
+                        key={group.workspace.id}
+                        workspace={group.workspace}
+                        threads={threadGrouping === "workspace" ? group.threads : undefined}
+                        historyExpanded={expandedHistory.has(
+                          workspaceHistoryExpansionKey(group.workspace.id),
+                        )}
+                        onToggleHistory={() =>
+                          toggleHistoryExpanded(workspaceHistoryExpansionKey(group.workspace.id))
+                        }
+                        collapsed={collapsedFolderIds.has(group.workspace.id)}
+                        onToggleCollapsed={() =>
+                          setFolderCollapsed(
+                            group.workspace.id,
+                            !collapsedFolderIds.has(group.workspace.id),
+                          )
+                        }
+                        canDrag={canDrag}
+                        selectedWorkspace={selectedWorkspace}
+                        selectedSession={selectedSession}
+                        linkedWorktreeByWorkspaceId={linkedWorktreeByWorkspaceId}
+                        wsMenu={wsMenu}
+                        api={api}
+                        threadMenu={threadMenu}
+                        onNewThread={onNewThread}
+                        onArchiveSession={onArchiveSession}
+                        onSelectSession={onSelectSession}
+                        onSetSessionPinned={onSetSessionPinned}
+                      />
+                    ))}
+                  </SortableContext>
+                  {orphanGroups.map((group) => (
+                    <section
+                      key={group.workspace.id}
+                      className="workspace-group"
+                      data-workspace-id={group.workspace.id}
+                    >
+                      <WorkspaceFolderContent
+                        workspace={group.workspace}
+                        threads={threadGrouping === "workspace" ? group.threads : undefined}
+                        historyExpanded={expandedHistory.has(
+                          workspaceHistoryExpansionKey(group.workspace.id),
+                        )}
+                        onToggleHistory={() =>
+                          toggleHistoryExpanded(workspaceHistoryExpansionKey(group.workspace.id))
+                        }
+                        collapsed={collapsedFolderIds.has(group.workspace.id)}
+                        onToggleCollapsed={() =>
+                          setFolderCollapsed(
+                            group.workspace.id,
+                            !collapsedFolderIds.has(group.workspace.id),
+                          )
+                        }
+                        canDrag={false}
+                        selectedWorkspace={selectedWorkspace}
+                        selectedSession={selectedSession}
+                        linkedWorktreeByWorkspaceId={linkedWorktreeByWorkspaceId}
+                        wsMenu={wsMenu}
+                        api={api}
+                        threadMenu={threadMenu}
+                        onNewThread={onNewThread}
+                        onArchiveSession={onArchiveSession}
+                        onSelectSession={onSelectSession}
+                        onSetSessionPinned={onSetSessionPinned}
+                      />
+                    </section>
+                  ))}
+                </LibrarySection>
+                <LibrarySection
+                  id="recent"
+                  label={t("workspace.recent")}
+                  open={!closedSections.has("recent")}
+                  onToggle={setSectionOpen}
+                >
+                  {threadGrouping === "time" ? (
+                    threadSidebarModel.recencySections.map((section) => (
                       <RecencyThreadSectionView
                         key={section.bucket}
                         section={section}
@@ -717,7 +785,29 @@ export function Sidebar(props: SidebarProps) {
                         onSetSessionPinned={onSetSessionPinned}
                       />
                     ))
-                  : null}
+                  ) : (
+                    <div className="pi-library__shortcuts">
+                      {threadSidebarModel.recencyOrder
+                        .filter((entry) => !entry.session.pinnedAt)
+                        .slice(0, 5)
+                        .map((entry) => (
+                          <button
+                            key={sessionThreadKey(entry)}
+                            type="button"
+                            title={entry.session.title}
+                            onClick={() =>
+                              onSelectSession({
+                                workspaceId: entry.workspaceId,
+                                sessionId: entry.session.id,
+                              })
+                            }
+                          >
+                            {entry.session.title}
+                          </button>
+                        ))}
+                    </div>
+                  )}
+                </LibrarySection>
                 {threadSidebarModel.archivedThreads.length > 0 ? (
                   <ArchivedThreadsSection
                     archivedThreads={threadSidebarModel.archivedThreads}
@@ -1521,10 +1611,6 @@ function PinnedThreadsSection({
 
   return (
     <section className="pinned-thread-group" aria-label={t("local.copy182")}>
-      <div className="pinned-thread-group__head">
-        <PinIcon filled />
-        <span>{t("local.copy183")}</span>
-      </div>
       <SortableContext items={[...sortableIds]} strategy={verticalListSortingStrategy}>
         <div className="session-list session-list--pinned">
           {pinnedThreads.map((thread) => {

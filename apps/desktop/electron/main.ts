@@ -26,6 +26,7 @@ import { pathToFileURL } from "node:url";
 import { augmentPosixPath } from "../scripts/augment-path.cjs";
 import { DesktopAppStore } from "./application/app-store";
 import { TOOL_IMAGE_SCHEME } from "../contracts/tool-output-images";
+import { workspaceMediaExtension } from "../contracts/workspace-media";
 import { WindowOwner } from "./windows/window-owner";
 import { PendingComposerDraftFlusher } from "./windows/pending-draft-flush";
 import { windowChromeArguments, windowChromeOptions } from "./windows/window-chrome";
@@ -1259,6 +1260,21 @@ app
         revealWorkspaceFile: async (workspacePath, filePath) => {
           const resolved = await resolveExistingWorkspacePath(workspacePath, filePath);
           shell.showItemInFolder(resolved);
+        },
+        openWorkspaceMedia: async (workspacePath, filePath) => {
+          const suffix = workspaceMediaExtension(filePath);
+          if (!suffix || filePath.split("/").some((part) => !part || part === "." || part === "..") ||
+              /[:\\\u0000-\u001f\u007f]/.test(filePath)) {
+            throw new Error("Only workspace PDF, audio and video files can be opened");
+          }
+          const resolved = await resolveExistingWorkspacePath(workspacePath, filePath);
+          const stats = await stat(resolved);
+          if (!stats.isFile() || workspaceMediaExtension(resolved) !== suffix ||
+              (process.platform !== "win32" && (stats.mode & 0o111) !== 0)) {
+            throw new Error("The resolved file is not supported workspace media");
+          }
+          const error = await shell.openPath(resolved);
+          if (error) throw new Error(error);
         },
         getChangedFiles,
         getFileDiff,

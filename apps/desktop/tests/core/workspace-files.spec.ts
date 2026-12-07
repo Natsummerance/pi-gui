@@ -51,6 +51,9 @@ test("Files workbench puts the explorer to the right of an open file pane", asyn
 
     const workbench = window.getByTestId("file-workbench");
     await expect(workbench).toBeVisible();
+    const topbar = await window.locator(".topbar").boundingBox();
+    const workbenchBar = await window.locator(".workbench__tabbar").boundingBox();
+    expect(workbenchBar?.height).toBe(topbar?.height);
     await expect(window.locator(".diff-panel")).toHaveCount(0);
     await expect(window.getByTestId("file-workbench-filter")).toHaveAttribute(
       "placeholder",
@@ -80,6 +83,35 @@ test("Files workbench puts the explorer to the right of an open file pane", asyn
       window.getByTestId("file-explorer").getByTestId("file-workbench-preview"),
     ).toHaveCount(0);
 
+    // Exercise the complete interaction without changing the user's clipboard or opening Finder.
+    await window.evaluate(() => {
+      Object.defineProperty(navigator.clipboard, "writeText", {
+        configurable: true,
+        value: async (text: string) => {
+          if (text !== "export const ready = true;\n") throw new Error("Wrong file to copy");
+        },
+      });
+    });
+    await harness.electronApp.evaluate(({ shell }) => {
+      shell.showItemInFolder = () => undefined;
+    });
+    const receipt = editor.getByTestId("file-editor-receipt");
+    await editor.getByRole("button", { name: "Copy file" }).click();
+    await expect(receipt).toHaveText("File contents copied.");
+    await editor.getByRole("button", { name: "Show in file manager" }).click();
+    await expect(receipt).toHaveText("The file manager received the request.");
+    await window.evaluate(() => {
+      Object.defineProperty(navigator.clipboard, "writeText", {
+        configurable: true,
+        value: async () => {
+          throw new Error("Fixture clipboard failure");
+        },
+      });
+    });
+    await editor.getByRole("button", { name: "Copy file" }).click();
+    await expect(receipt).toContainText("Fixture clipboard failure");
+    await expect(editor.getByTestId("file-workbench-preview")).toContainText("export const ready");
+
     await window.getByTestId("file-workbench-filter").fill("app.ts");
     await expect(
       tree.locator('.file-workbench__tree-row--file[data-file-path="README.md"]'),
@@ -87,6 +119,12 @@ test("Files workbench puts the explorer to the right of an open file pane", asyn
     await expect(
       tree.locator('.file-workbench__tree-row--file[data-file-path="src/app.ts"]'),
     ).toBeVisible();
+    await window.getByTestId("workbench-add-tab").click();
+    const tiles = window.getByTestId("workbench-chooser").locator(".workbench__quick-tools");
+    await expect(tiles.getByRole("button")).toHaveCount(3);
+    expect(
+      await tiles.evaluate((tileList) => getComputedStyle(tileList).gridTemplateColumns.split(" ")),
+    ).toHaveLength(2);
   } finally {
     await harness.close();
   }

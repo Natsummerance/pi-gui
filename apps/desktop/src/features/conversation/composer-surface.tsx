@@ -23,7 +23,6 @@ import {
   ExtensionIcon,
   FileIcon,
   ModelIcon,
-  PiGlyphIcon,
   ReasoningIcon,
   SettingsIcon,
   SkillIcon,
@@ -406,9 +405,6 @@ export function ComposerSurface({
           </div>
         ) : null}
         <div className="composer__writing">
-          <span className="composer__mark" aria-hidden="true">
-            <PiGlyphIcon />
-          </span>
           <textarea
             aria-label={textareaLabel}
             className={textareaClassName}

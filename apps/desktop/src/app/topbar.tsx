@@ -53,19 +53,26 @@ export function Topbar({
           {selectedWorkspace?.kind === "worktree" ? <WorktreeIcon /> : <FolderIcon />}
         </span>
         <div className="pi-session-heading__labels">
-          <span className="pi-session-heading__location" title={checkoutLabel}>
-            {rootWorkspace?.name ?? t("local.copy156")}
-            {checkoutLabel && checkoutLabel !== rootWorkspace?.name ? (
-              <span> · {checkoutLabel}</span>
-            ) : null}
-          </span>
           {sessionTitle ? (
-            <h1 className="chat-header__title" title={sessionTitle}>
+            <h1
+              className="chat-header__title"
+              title={checkoutLabel ? `${sessionTitle} · ${checkoutLabel}` : sessionTitle}
+            >
               {sessionTitle}
             </h1>
-          ) : activeView === "new-thread" && rootWorkspace ? (
-            <span className="pi-session-heading__state">{t("local.copy009")}</span>
-          ) : null}
+          ) : (
+            <>
+              <span
+                className="pi-session-heading__location topbar__workspace"
+                title={checkoutLabel}
+              >
+                {rootWorkspace?.name ?? t("local.copy156")}
+              </span>
+              {activeView === "new-thread" && rootWorkspace ? (
+                <span className="pi-session-heading__state">{t("local.copy009")}</span>
+              ) : null}
+            </>
+          )}
         </div>
       </div>
       <div className="topbar__actions">

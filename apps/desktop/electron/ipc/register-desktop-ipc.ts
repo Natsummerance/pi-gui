@@ -213,6 +213,7 @@ export interface DesktopIpcCapabilities {
   ) => Promise<readonly unknown[]>;
   readonly readWorkspaceFile: (workspacePath: string, filePath: string) => Promise<unknown>;
   readonly revealWorkspaceFile: (workspacePath: string, filePath: string) => Promise<void>;
+  readonly openWorkspaceMedia: (workspacePath: string, filePath: string) => Promise<void>;
   readonly getChangedFiles: (workspacePath: string) => Promise<ChangedFilesResult>;
   readonly getFileDiff: (workspacePath: string, filePath: string) => Promise<string>;
   readonly stageFile: (
@@ -974,6 +975,19 @@ export function registerDesktopIpc({
   );
 
   registerWorkspaceFileIpc(windows, owners.workspace, capabilities);
+  handleMainFrame(
+    desktopIpc.openWorkspaceMedia,
+    (raw) => {
+      const input = expectRecord(raw, "workspace media");
+      return {
+        workspaceId: expectNonEmptyString(input.workspaceId, "workspaceId"),
+        filePath: expectNonEmptyString(input.filePath, "filePath"),
+      };
+    },
+    async ({ workspaceId, filePath }, { event }) => {
+      await capabilities.openWorkspaceMedia(requireWorkspacePath(event, workspaceId), filePath);
+    },
+  );
   ipcMain.handle(desktopIpc.toggleWindowMaximize, (event) => {
     const window = senderWindow(windows, event);
     if (window.isMaximized()) {

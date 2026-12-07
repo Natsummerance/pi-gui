@@ -1,5 +1,6 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, realpath, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { expect, test, type Locator } from "@playwright/test";
 import {
   type DesktopHarness,
@@ -27,6 +28,11 @@ function assistantMessage(workspacePath: string): string {
     "Long src/long.ts:350 sits far down.",
     "Tree nested/file-79.txt:1 is the last row.",
     "Web [Docs](https://example.com/docs) and [email fallback](mailto:test@example.com).",
+    "[Read the guide](notes.md).",
+    `[Delivered PDF](${pathToFileURL(join(workspacePath, "report 1.pdf")).href}).`,
+    `[Rendered audio](<${join(workspacePath, "audio.wav").replaceAll("\\", "/")}>).`,
+    "[Rendered video](./video.mp4).",
+    "[Escaping path](../foreign.pdf), [Network share](file://untrusted.example/file.pdf), and [Encoded traversal](%2e%2e/foreign.pdf).",
     "",
     "```",
     "src/app.ts:3",
@@ -95,6 +101,13 @@ test("assistant file lines open in the Files panel and web links stay external",
   );
   await writeFile(join(workspacePath, ".gitignore"), "secret.txt\n", "utf8");
   await writeFile(join(workspacePath, "secret.txt"), "ignored secret line\n", "utf8");
+  await writeFile(join(workspacePath, "report 1.pdf"), "%PDF-1.7\n");
+  await writeFile(join(workspacePath, "audio.wav"), Buffer.from("RIFF\0\0\0\0WAVE"));
+  await writeFile(join(workspacePath, "video.mp4"), Buffer.from("\0\0\0\u0018ftypmp42"));
+  // Creating symlinks requires developer mode or elevation on Windows.
+  if (process.platform !== "win32") {
+    await symlink(join(workspacePath, "notes.md"), join(workspacePath, "misleading.pdf"));
+  }
   await Promise.all(
     Array.from({ length: 80 }, (_, index) =>
       writeFile(
@@ -202,6 +215,56 @@ test("assistant file lines open in the Files panel and web links stay external",
       window.locator('.file-workbench__tree-row--file[data-file-path="secret.txt"]'),
     ).toHaveCount(0);
     await expect(window.getByTestId("file-line-mark")).toContainText("ignored secret line");
+
+    for (const rejected of ["Escaping path", "Network share", "Encoded traversal"]) {
+      await expect(fileButton(assistant, rejected)).toHaveCount(0);
+    }
+    await fileButton(assistant, "Read the guide").click();
+    await expect(window.locator(".file-editor__markdown")).toContainText("Line two is here");
+    await expect(window.getByTestId("file-line-mark")).toHaveCount(0);
+
+    await harness.electronApp.evaluate(({ shell }) => {
+      const globals = globalThis as typeof globalThis & { __openedWorkspaceMedia?: string[] };
+      globals.__openedWorkspaceMedia = [];
+      shell.openPath = async (path: string) => {
+        globals.__openedWorkspaceMedia?.push(path);
+        return "";
+      };
+    });
+    for (const label of ["Delivered PDF", "Rendered audio", "Rendered video"]) {
+      const link = fileButton(assistant, label);
+      await expect(link).toHaveClass(/message__file-link--document/);
+      await link.click();
+      await window.getByTestId("file-editor-open-media").click();
+      await expect(window.getByTestId("file-editor-receipt")).toHaveText("Sent to the system app.");
+    }
+    await expect
+      .poll(() =>
+        harness.electronApp.evaluate(
+          () =>
+            (globalThis as typeof globalThis & { __openedWorkspaceMedia?: string[] })
+              .__openedWorkspaceMedia,
+        ),
+      )
+      .toEqual(
+        await Promise.all(
+          ["report 1.pdf", "audio.wav", "video.mp4"].map((name) =>
+            realpath(join(workspacePath, name)),
+          ),
+        ),
+      );
+    const [workspace] = (await window.evaluate(() => window.piApp.getState())).workspaces;
+    expect(workspace).toBeDefined();
+    const blockedPaths = ["../foreign.pdf", "notes.md"];
+    if (process.platform !== "win32") blockedPaths.push("misleading.pdf");
+    for (const blocked of blockedPaths) {
+      const rejection = await window.evaluate(
+        async ({ workspaceId, path }) =>
+          window.piApp.openWorkspaceMedia?.(workspaceId, path).then(() => "", String),
+        { workspaceId: workspace!.id, path: blocked },
+      );
+      expect(rejection).toMatch(/workspace media|Only workspace PDF/);
+    }
   } finally {
     await harness.close();
   }

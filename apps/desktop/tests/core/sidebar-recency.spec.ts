@@ -20,7 +20,7 @@ import {
 const proofDir =
   process.env.PI_APP_RECENCY_PROOF_DIR ?? join(tmpdir(), "pi-gui-recency-thread-list");
 
-test("caps each time bucket at five and hides workspace headers", async () => {
+test("shows Pinned, Projects and Recent together with five threads per time bucket", async () => {
   test.setTimeout(90_000);
   const userDataDir = await makeUserDataDir("pi-app-user-data-recency-cap-");
   const workspaceAPath = await makeWorkspace("recency-a");
@@ -44,13 +44,26 @@ test("caps each time bucket at five and hides workspace headers", async () => {
     const today = recencySection(window, "Today");
     await expect(today).toBeVisible();
     await expect(today.locator(".session-row")).toHaveCount(5);
-    await expect(window.locator(".workspace-row")).toHaveCount(0);
+    await expect(window.locator('[data-library-section="projects"] .workspace-row')).toHaveCount(2);
     await today.getByRole("button", { name: "Show more Today" }).click();
     await expect(today.locator(".session-row")).toHaveCount(8);
     await today.getByRole("button", { name: "Show less Today" }).click();
     await expect(today.locator(".session-row")).toHaveCount(5);
     await expect(today.locator(".session-row__context")).toContainText([basename(workspaceAPath)]);
     await expect(today.locator(".session-row__context")).toContainText([basename(workspaceBPath)]);
+    const library = window.locator("[data-library-section]");
+    await expect(library.locator("summary")).toHaveText(["Pinned", "Projects", "Recent"]);
+    await library.nth(1).locator("summary").click();
+    await expect(library.nth(1)).not.toHaveAttribute("open", "");
+    await expect(
+      window.locator('[data-library-section="projects"] .workspace-row').first(),
+    ).not.toBeVisible();
+    await expect(today).toBeVisible();
+    await library.nth(1).locator("summary").focus();
+    await window.keyboard.press("Enter");
+    await expect(
+      window.locator('[data-library-section="projects"] .workspace-row').first(),
+    ).toBeVisible();
     await captureSidebarProof(window, "mixed-folders-today.png");
   } finally {
     await harness.close();
@@ -405,7 +418,7 @@ test("caps a long Last 7 Days bucket and sorts the folder by last send", async (
       "Week 3",
       "Week 2",
     ]);
-    await expect(window.locator(".workspace-row")).toHaveCount(0);
+    await expect(window.locator('[data-library-section="projects"] .workspace-row')).toHaveCount(1);
     await week.getByRole("button", { name: "Show more Last 7 Days" }).click();
     await expect(week.locator(".session-row__title")).toHaveText([
       "Sent later",

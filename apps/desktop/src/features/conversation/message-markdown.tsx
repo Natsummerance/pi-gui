@@ -3,7 +3,7 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useTranslation } from "../../i18n";
 import { useActiveTheme } from "../../ui/active-theme";
-import { CheckIcon, CopyIcon } from "../../ui/icons";
+import { CheckIcon, CopyIcon, FileIcon } from "../../ui/icons";
 import { highlightFence, useHighlighterReady } from "../../ui/syntax-highlight";
 import {
   remarkWorkspaceFileLines,
@@ -75,14 +75,24 @@ function markdownComponents(
       if (file && onOpenWorkspaceFileLine) {
         return (
           <button
-            className="message__file-link"
+            className={
+              file.line === undefined
+                ? "message__file-link message__file-link--document"
+                : "message__file-link"
+            }
             data-end-line={file.endLine}
             data-line={file.line}
             data-path={file.path}
             data-testid="workspace-file-link"
+            title={file.path}
             type="button"
             onClick={() => onOpenWorkspaceFileLine(file)}
           >
+            {file.line === undefined ? (
+              <span aria-hidden="true">
+                <FileIcon />
+              </span>
+            ) : null}
             {children}
           </button>
         );

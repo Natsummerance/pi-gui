@@ -2,9 +2,10 @@ import { useTranslation } from "../../i18n";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { WorkspaceRecord, WorktreeRecord } from "../../../contracts/desktop-state";
 import type { PiDesktopApi, WorkspaceFilePreview } from "../../../contracts/ipc";
+import { workspaceMediaExtension } from "../../../contracts/workspace-media";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { CloseIcon, CopyIcon, WorktreeIcon } from "../../ui/icons";
+import { CloseIcon, CopyIcon, FileIcon, WorktreeIcon } from "../../ui/icons";
 import { HighlightedLine } from "../../ui/highlighted-line";
 import { MAX_HIGHLIGHTED_LINES, extensionToLanguage } from "../../ui/syntax-highlight";
 import {
@@ -22,6 +23,20 @@ interface FileEditorPaneProps {
   readonly tabs: FileWorkbenchTabs;
   readonly onActivate: (path: string) => void;
   readonly onClose: (path: string) => void;
+}
+
+interface FileRead {
+  readonly workspaceId: string;
+  readonly path: string;
+  readonly preview?: WorkspaceFilePreview;
+  readonly error?: string;
+}
+
+interface FileAction {
+  readonly workspaceId: string;
+  readonly path: string;
+  readonly state: "pending" | "complete" | "failed";
+  readonly message: string;
 }
 
 const FILE_MARKDOWN_COMPONENTS = {
@@ -58,9 +73,24 @@ export function FileEditorPane({
 
   const activePath = tabs.active;
   const lineMark = tabs.line;
-  const [preview, setPreview] = useState<WorkspaceFilePreview | null>(null);
-  const [viewerError, setViewerError] = useState<string | null>(null);
-  const [viewerLoading, setViewerLoading] = useState(false);
+  const [read, setRead] = useState<FileRead | null>(null);
+  const [fileAction, setFileAction] = useState<FileAction | null>(null);
+  const activeRead = read?.path === activePath && read.workspaceId === workspace.id ? read : null;
+  const preview = activeRead?.preview ?? null;
+  const viewerError = activeRead?.error ?? null;
+  const viewerLoading = activePath !== null && activeRead === null;
+  const activeAction =
+    fileAction?.path === activePath && fileAction.workspaceId === workspace.id ? fileAction : null;
+  const working = activeAction?.state === "pending";
+  const openWorkspaceMedia = api.openWorkspaceMedia;
+  const onOpenMedia =
+    activePath && openWorkspaceMedia && workspaceMediaExtension(activePath)
+      ? () =>
+          void runFileAction(
+            () => openWorkspaceMedia(workspace.id, activePath),
+            t("workspace.fileOpenRequested"),
+          )
+      : undefined;
   const [sourceMode, setSourceMode] = useState(() => tabs.line !== null);
   const [sourceKey, setSourceKey] = useState(() => `${tabs.active ?? ""}:${tabs.lineNonce}`);
   const nextSourceKey = `${activePath ?? ""}:${tabs.lineNonce}`;
@@ -77,29 +107,19 @@ export function FileEditorPane({
   useEffect(() => {
     let cancelled = false;
     if (!activePath) {
-      setPreview(null);
-      setViewerError(null);
-      setViewerLoading(false);
+      setRead(null);
       return;
     }
-    setViewerLoading(true);
-    setViewerError(null);
+    const target = { workspaceId: workspace.id, path: activePath };
+    setRead(null);
     void api
       .readWorkspaceFile(workspace.id, activePath)
       .then((result) => {
-        if (!cancelled) {
-          setPreview(result);
-        }
+        if (!cancelled) setRead({ ...target, preview: result });
       })
       .catch((error: unknown) => {
         if (!cancelled) {
-          setPreview(null);
-          setViewerError(error instanceof Error ? error.message : String(error));
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setViewerLoading(false);
+          setRead({ ...target, error: error instanceof Error ? error.message : String(error) });
         }
       });
     return () => {
@@ -108,6 +128,30 @@ export function FileEditorPane({
   }, [activePath, api, workspace.id]);
 
   const showSource = !markdown || sourceMode;
+
+  async function runFileAction(action: () => Promise<void>, successMessage: string) {
+    if (!activePath || working) return;
+    const pending: FileAction = {
+      workspaceId: workspace.id,
+      path: activePath,
+      state: "pending",
+      message: t("activity.working"),
+    };
+    setFileAction(pending);
+    try {
+      await action();
+      setFileAction((current) =>
+        current === pending ? { ...pending, state: "complete", message: successMessage } : current,
+      );
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      setFileAction((current) =>
+        current === pending
+          ? { ...pending, state: "failed", message: t("workspace.fileActionFailed", { reason }) }
+          : current,
+      );
+    }
+  }
 
   return (
     <section className="file-editor" data-testid="file-editor" aria-label={t("local.copy201")}>
@@ -132,6 +176,7 @@ export function FileEditorPane({
                   className="file-editor__tab-button"
                   type="button"
                   onClick={() => onActivate(path)}
+                  title={path}
                 >
                   {fileNameFromPath(path)}
                 </button>
@@ -166,29 +211,34 @@ export function FileEditorPane({
             <button
               aria-label={t("local.copy203")}
               className="icon-button"
-              disabled={!preview || preview.binary || Boolean(viewerError)}
+              disabled={!preview || preview.binary || !!onOpenMedia || working}
+              title={t("local.copy203")}
               type="button"
               onClick={() => {
                 if (preview && !preview.binary) {
-                  void navigator.clipboard.writeText(preview.content).catch((error: unknown) => {
-                    console.error("[renderer] copy file failed", error);
-                  });
+                  void runFileAction(
+                    () => navigator.clipboard.writeText(preview.content),
+                    t(preview.truncated ? "workspace.filePreviewCopied" : "workspace.fileCopied"),
+                  );
                 }
               }}
             >
               <CopyIcon />
             </button>
             <button
+              aria-label={t("workspace.revealFile")}
               className="file-workbench__mode"
-              disabled={!activePath}
+              disabled={!preview || working}
+              title={t("workspace.revealFile")}
               type="button"
-              onClick={() => {
-                void api.revealWorkspaceFile(workspace.id, activePath).catch((error: unknown) => {
-                  setViewerError(error instanceof Error ? error.message : String(error));
-                });
-              }}
+              onClick={() =>
+                void runFileAction(
+                  () => api.revealWorkspaceFile(workspace.id, activePath),
+                  t("workspace.fileRevealRequested"),
+                )
+              }
             >
-              {t("local.copy017")}
+              {t("workspace.revealFileShort")}
             </button>
           </div>
         ) : null}
@@ -209,16 +259,27 @@ export function FileEditorPane({
           ))}
         </nav>
       ) : null}
+      <div
+        aria-live="polite"
+        className="file-editor__receipt"
+        data-state={activeAction?.state}
+        data-testid="file-editor-receipt"
+        role="status"
+      >
+        {activeAction?.message}
+      </div>
       <div className="file-editor__body">
         {renderEditorBody({
           t,
           activePath,
           lineMark: showSource ? lineMark : null,
           markdown,
+          onOpenMedia,
           preview,
           showSource,
           viewerError,
           viewerLoading,
+          working,
         })}
       </div>
     </section>
@@ -230,34 +291,64 @@ function renderEditorBody({
   activePath,
   lineMark,
   markdown,
+  onOpenMedia,
   preview,
   showSource,
   viewerError,
   viewerLoading,
+  working,
 }: {
   readonly activePath: string | null;
   readonly lineMark: FileLineMark | null;
   readonly markdown: boolean;
+  readonly onOpenMedia?: () => void;
   readonly preview: WorkspaceFilePreview | null;
   readonly showSource: boolean;
   readonly viewerError: string | null;
   readonly viewerLoading: boolean;
+  readonly working: boolean;
   readonly t: ReturnType<typeof useTranslation>["t"];
 }): ReactNode {
   if (!activePath) {
     return <div className="diff-panel__empty">{t("local.copy205")}</div>;
   }
   if (viewerLoading) {
-    return <div className="diff-panel__empty">{t("local.copy206")}</div>;
+    return (
+      <div className="diff-panel__empty" role="status">
+        {t("local.copy206")}
+      </div>
+    );
   }
   if (viewerError) {
-    return <div className="diff-panel__empty">{viewerError}</div>;
+    return (
+      <div className="diff-panel__empty" role="status">
+        {viewerError}
+      </div>
+    );
   }
   if (!preview) {
     return <div className="diff-panel__empty">{t("local.copy207")}</div>;
   }
-  if (preview.binary) {
-    return <div className="diff-panel__empty">{t("local.copy208")}</div>;
+  if (preview.binary || onOpenMedia) {
+    return (
+      <div className="file-editor__binary">
+        <FileIcon />
+        <strong>{fileNameFromPath(activePath)}</strong>
+        {onOpenMedia ? (
+          <button
+            className="button"
+            data-testid="file-editor-open-media"
+            disabled={working}
+            onClick={onOpenMedia}
+            type="button"
+          >
+            {t("workspace.openFileWithSystem")}
+          </button>
+        ) : (
+          <p>{t("local.copy208")}</p>
+        )}
+      </div>
+    );
   }
   return (
     <>
